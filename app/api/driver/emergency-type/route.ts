@@ -1,3 +1,4 @@
+import {session,denied} from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import EmergencyTrip from '@/models/EmergencyTrip';
@@ -49,6 +50,7 @@ function matchesSpecialty(emergencyType: string, specialties: string[]): boolean
 }
 
 export async function PATCH(request: NextRequest) {
+  const actor=session(request,'driver'); if(!actor)return denied();
   try {
     await connectDB();
     const body = await request.json();
@@ -60,51 +62,15 @@ export async function PATCH(request: NextRequest) {
     }
 
     const mappedType = EMERGENCY_MAP[driverEmergencyType] ?? driverEmergencyType;
-    const trip = await EmergencyTrip.findById(tripId);
+    const trip = await EmergencyTrip.findOne({_id:tripId,driverId:actor.id,status:{$in:["assigned","accepted","in-progress"]}});
     if (!trip) {
       return NextResponse.json({ error: 'Trip not found.' }, { status: 404 });
     }
 
-    trip.emergencyType = mappedType;
-
-    if (
-      Number.isFinite(trip.pickupLocation?.latitude) &&
-      Number.isFinite(trip.pickupLocation?.longitude)
-    ) {
-      const pickupLat = Number(trip.pickupLocation?.latitude);
-      const pickupLng = Number(trip.pickupLocation?.longitude);
-
-      const hospitals = await Hospital.find({
-        isEmergencyAvailable: true,
-        bedsAvailable: { $gt: 0 },
-      }).lean();
-
-      const specialtyMatched = hospitals.filter((hospital) =>
-        matchesSpecialty(mappedType, hospital.specialties ?? [])
-      );
-      const candidateHospitals = specialtyMatched.length > 0 ? specialtyMatched : hospitals;
-
-      const nearestHospital = candidateHospitals
-        .filter((hospital) => Number.isFinite(hospital.latitude) && Number.isFinite(hospital.longitude))
-        .map((hospital) => ({
-          ...hospital,
-          distanceKm: calculateDistanceKm(pickupLat, pickupLng, hospital.latitude, hospital.longitude),
-        }))
-        .sort((a, b) => a.distanceKm - b.distanceKm)[0];
-
-      if (nearestHospital) {
-        trip.hospitalId = String(nearestHospital._id);
-        trip.hospitalName = nearestHospital.name;
-        trip.dropoffLocation = {
-          latitude: nearestHospital.latitude,
-          longitude: nearestHospital.longitude,
-          address: nearestHospital.address,
-        };
-        trip.distance = nearestHospital.distanceKm;
-        trip.estimatedTime = estimateEtaMinutes(nearestHospital.distanceKm);
-      }
-    }
-
+    if(!['heart_attack','accident','medical','pediatric','stroke','burn','trauma'].includes(mappedType))return NextResponse.json({error:'Invalid concern'},{status:400});
+    if(trip.alertsQueuedAt)return NextResponse.json({error:'Contact dispatch to change an active pre-arrival request.'},{status:409});
+    trip.emergencyType=mappedType;
+    trip.hospitalId=undefined;trip.hospitalName=undefined;trip.dropoffLocation=undefined;trip.estimatedTime=undefined;
     await trip.save();
 
     return NextResponse.json({

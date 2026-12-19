@@ -1,3 +1,4 @@
+import {session,denied} from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -5,19 +6,21 @@ import EmergencyTrip from '@/models/EmergencyTrip';
 import User from '@/models/User';
 
 export async function GET(request: NextRequest) {
+  const actor=session(request,'hospital');if(!actor)return denied();
   try {
     await connectDB();
     const hospitalId = new URL(request.url).searchParams.get('hospitalId');
 
-    if (!hospitalId) {
+    if (!hospitalId || hospitalId!==actor.id) {
       return NextResponse.json({ error: 'hospitalId is required.' }, { status: 400 });
     }
 
     const trips = await EmergencyTrip.find({
       hospitalId,
-      status: { $in: ['assigned', 'in-progress', 'accepted', 'completed'] },
+      status: { $in: ['pending', 'assigned', 'in-progress', 'accepted', 'completed'] },
     })
       .sort({ createdAt: -1 })
+      .select("+reporterPhone")
       .limit(50)
       .lean();
 
@@ -45,6 +48,8 @@ export async function GET(request: NextRequest) {
       return {
         id: trip._id,
         emergencyType: trip.emergencyType,
+        priority: trip.priority,
+        hospitalAlertMessage: trip.hospitalAlertMessage,
         status: trip.status,
         hospitalCaseStatus: trip.hospitalCaseStatus ?? 'pending',
         etaMinutes: trip.estimatedTime ?? null,
@@ -54,7 +59,7 @@ export async function GET(request: NextRequest) {
               fullName: user.fullName,
               phone: user.phone,
             }
-          : null,
+          : trip.reporterPhone ? {fullName:'SOS caller',phone:trip.reporterPhone} : null,
         driver: driver
           ? {
               fullName: driver.fullName,
@@ -85,6 +90,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const actor=session(request,'hospital');if(!actor)return denied();
   try {
     await connectDB();
     const body = await request.json();
@@ -99,7 +105,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid hospitalCaseStatus.' }, { status: 400 });
     }
 
-    const trip = await EmergencyTrip.findById(tripId);
+    const trip = await EmergencyTrip.findOne({_id:tripId,hospitalId:actor.id,alertsQueuedAt:{$exists:true},status:{$in:["assigned","accepted","in-progress"]}});
     if (!trip) {
       return NextResponse.json({ error: 'Trip not found.' }, { status: 404 });
     }

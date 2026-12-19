@@ -1,3 +1,4 @@
+import { withSession } from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
@@ -40,18 +41,18 @@ export async function POST(req: NextRequest) {
     const userResponse = user.toObject();
     delete userResponse.password;
 
-    return NextResponse.json(
+    return withSession(NextResponse.json(
       {
         success: true,
         message: 'Login successful',
         user: userResponse,
       },
       { status: 200 }
-    );
+    ), user._id, 'user');
   } catch (error: any) {
     console.error('User login error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to login' },
+      { error: 'Sign-in unavailable.' },
       { status: 500 }
     );
   }

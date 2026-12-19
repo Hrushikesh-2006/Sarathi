@@ -19,7 +19,7 @@ export default function HospitalLoginPage() {
   const [hospitals, setHospitals] = useState<HospitalOption[]>([]);
   const [hospitalId, setHospitalId] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingHospitals, setLoadingHospitals] = useState(true);
   const [error, setError] = useState('');
@@ -34,7 +34,7 @@ export default function HospitalLoginPage() {
           setHospitals(data.hospitals);
           if (data.hospitals[0]?._id) {
             setHospitalId(data.hospitals[0]._id);
-            setPhone(data.hospitals[0].phone ?? '');
+
           }
         } else {
           setError('No hospitals found. Seed hospital data and refresh.');
@@ -70,7 +70,7 @@ export default function HospitalLoginPage() {
       const response = await fetch('/api/auth/hospital-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hospitalId, phone }),
+        body: JSON.stringify({ hospitalId, password }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -135,7 +135,7 @@ export default function HospitalLoginPage() {
                     type="button"
                     onClick={() => {
                       setHospitalId(hospital._id);
-                      setPhone(hospital.phone ?? '');
+
                     }}
                     className={`w-full text-left px-3 py-2 border-b border-slate-800 last:border-b-0 hover:bg-slate-800 ${
                       hospitalId === hospital._id ? 'bg-emerald-900/40' : ''
@@ -151,17 +151,17 @@ export default function HospitalLoginPage() {
           {selectedHospital && (
             <div className="text-xs text-slate-300 bg-slate-900/70 border border-slate-700 rounded-lg p-3">
               <p>{selectedHospital.address}</p>
-              <p>Hospital Phone (for verification): {selectedHospital.phone}</p>
+              <p>Public contact: {selectedHospital.phone}</p>
             </div>
           )}
 
           <div>
-            <label className="block text-white text-sm font-semibold mb-2">{t('hospitalLogin.phone')}</label>
+            <label className="block text-white text-sm font-semibold mb-2">Institution access password</label>
             <input
-              type="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Auto-filled from selected hospital"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Institution password"
               className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg text-white"
             />
           </div>

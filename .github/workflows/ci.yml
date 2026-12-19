@@ -1,0 +1,29 @@
+name: SARATHI checks
+on:
+  push:
+    branches: [main, sarathi-india-directory]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node --test tests/*.test.mjs
+      - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r scripts/directory/requirements.txt
+      - run: python -m unittest discover -s scripts/directory -p 'test_*.py'
+      - run: python scripts/directory/unpack.py
+      - run: python scripts/directory/import_mongo.py --include-gov-mirrors

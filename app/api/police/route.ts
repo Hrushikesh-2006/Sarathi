@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const latitude = Number(searchParams.get('latitude'));
     const longitude = Number(searchParams.get('longitude'));
 
-    const query: Record<string, unknown> = { isEmergencyAvailable: true };
+    const query: Record<string, unknown> = { dispatchEnabled:true, isEmergencyAvailable: true };
     if (city) query.city = city;
     if (zone) query.zone = zone;
 

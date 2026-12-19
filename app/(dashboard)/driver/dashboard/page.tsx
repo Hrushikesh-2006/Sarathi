@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Heart, Lightbulb, Pill, Zap, Activity, ExternalLink } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import DriverDispatch from '@/components/dispatch/DriverDispatch';
 import { GlowButton } from '@/components/shared';
 
 type AssignedTrip = {
@@ -227,13 +228,14 @@ export default function DriverDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-orange-900 to-red-900 p-4">
+    <div className="ops-shell min-h-screen p-4">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-8 pt-8">
           <h1 className="text-5xl font-black text-white mb-2">Driver Dashboard</h1>
           <p className="text-orange-200 text-xl">Assigned SOS + Emergency type controls</p>
         </div>
 
+        <DriverDispatch />
         <div className="mb-10 bg-black/30 border-2 border-orange-500/40 rounded-xl p-6">
           <h2 className="text-2xl font-bold text-white mb-4">Current Assigned SOS</h2>
           {loadingTrip && <p className="text-orange-200">Checking for active assignment...</p>}

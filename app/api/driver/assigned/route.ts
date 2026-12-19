@@ -1,3 +1,4 @@
+import {session,denied} from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -18,6 +19,7 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
 }
 
 export async function GET(request: NextRequest) {
+  const actor=session(request,'driver'); if(!actor)return denied();
   try {
     await connectDB();
     const email = new URL(request.url).searchParams.get('email');
@@ -26,7 +28,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Driver email is required.' }, { status: 400 });
     }
 
-    const driver = await Driver.findOne({ email: email.toLowerCase() }).lean();
+    const driver = await Driver.findOne({ _id: actor.id, email: email.toLowerCase() }).lean();
     if (!driver) {
       return NextResponse.json({ error: 'Driver not found.' }, { status: 404 });
     }
@@ -50,23 +52,15 @@ export async function GET(request: NextRequest) {
     const driverLng = driver.currentLocation?.coordinates?.[0];
     const driverLat = driver.currentLocation?.coordinates?.[1];
 
-    let estimatedTime = trip.estimatedTime ?? null;
-    if (
-      typeof driverLat === 'number' &&
-      typeof driverLng === 'number' &&
-      typeof dropLat === 'number' &&
-      typeof dropLng === 'number'
-    ) {
-      const distanceKm = haversineKm(driverLat, driverLng, dropLat, dropLng);
-      const avgSpeedKmph = 35;
-      estimatedTime = Math.max(1, Math.ceil((distanceKm / avgSpeedKmph) * 60));
-    }
-
+    const estimatedTime=trip.estimatedTime??null;
     return NextResponse.json({
       success: true,
       trip: {
         id: trip._id,
         status: trip.status,
+        priority: trip.priority,
+        hospitalAlertMessage: trip.hospitalAlertMessage,
+        trafficAcknowledgedAt: trip.trafficAcknowledgedAt,
         emergencyType: trip.emergencyType,
         hospitalCaseStatus: trip.hospitalCaseStatus ?? 'pending',
         hospitalCaseRegisteredAt: trip.hospitalCaseRegisteredAt ?? null,

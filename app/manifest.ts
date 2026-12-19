@@ -21,13 +21,13 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/favicon.ico",
         sizes: "192x192",
         type: "image/x-icon",
-        purpose: "any maskable",
+        purpose: "any",
       },
       {
         src: "/favicon.ico",
         sizes: "512x512",
         type: "image/x-icon",
-        purpose: "any maskable",
+        purpose: "any",
       },
     ],
     shortcuts: [

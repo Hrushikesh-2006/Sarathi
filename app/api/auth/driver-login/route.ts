@@ -1,3 +1,4 @@
+import { withSession } from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -39,19 +40,19 @@ export async function POST(req: NextRequest) {
     const driverResponse = driver.toObject();
     delete driverResponse.password;
 
-    return NextResponse.json(
+    return withSession(NextResponse.json(
       {
         success: true,
         message: 'Login successful',
         driver: driverResponse,
       },
       { status: 200 }
-    );
+    ), driver._id, 'driver');
   } catch (error: unknown) {
     console.error('Driver login error:', error);
     const message = error instanceof Error ? error.message : 'Failed to login';
     return NextResponse.json(
-      { error: message },
+      { error: "Sign-in unavailable." },
       { status: 500 }
     );
   }

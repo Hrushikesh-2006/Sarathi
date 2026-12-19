@@ -6,6 +6,8 @@ import { Ambulance, Clock3, MapPinned, Phone, User, ShieldCheck } from 'lucide-r
 type HospitalCase = {
   id: string;
   emergencyType: string;
+  priority?: string;
+  hospitalAlertMessage?: string;
   status: string;
   hospitalCaseStatus: 'pending' | 'registered' | 'ready';
   etaMinutes: number | null;
@@ -102,13 +104,16 @@ export default function HospitalDashboardPage() {
     }
   }
 
-  function logout() {
+  async function capacity(accepting:boolean){try{const r=await fetch('/api/hospital/capacity',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({isEmergencyAvailable:accepting})});if(!r.ok)throw Error('Capacity update failed');setError('Receiving status updated; refresh within 30 minutes.');}catch(e){setError(String(e));}}
+  async function assign(caseId:string){try{const r=await fetch('/api/emergency/assign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tripId:caseId})});const d=await r.json();if(!r.ok)throw Error(d.error);await fetchCases();}catch(e){setError(String(e));}}
+  async function logout() {
+    await fetch('/api/auth/logout',{method:'POST'});
     localStorage.removeItem('currentHospital');
     window.location.href = '/hospital-login';
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-4 md:p-8">
+    <div className="ops-shell min-h-screen p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
@@ -120,6 +125,8 @@ export default function HospitalDashboardPage() {
           </button>
         </div>
 
+        <div className="ops-panel mb-5"><h2 className="font-bold text-lg">Receiving desk availability</h2><p className="ops-muted text-sm mb-3">Update every 30 minutes. This does not reserve beds or confirm individual acceptance.</p><div className="flex flex-wrap gap-2"><button className="ops-primary" onClick={()=>capacity(true)}>Accepting referral requests</button><button className="ops-secondary" onClick={()=>capacity(false)}>Not accepting</button></div></div>
+        {cases.filter(c=>c.status==='pending').map(c=><div key={c.id} className="ops-panel mb-3"><strong>Pending public SOS · {c.emergencyType}</strong><p className="ops-muted">Dispatch not confirmed</p><button className="ops-primary mt-2" onClick={()=>assign(c.id)}>Assign nearest verified available driver</button></div>)}
         {error && <div className="mb-4 bg-red-900/40 border border-red-700 rounded-lg p-3 text-red-200">{error}</div>}
 
         <div className="mb-4 text-sm text-slate-300">
@@ -135,7 +142,8 @@ export default function HospitalDashboardPage() {
 
         <div className="grid lg:grid-cols-2 gap-5">
           {activeCases.map((item) => (
-            <div key={item.id} className="rounded-xl border border-slate-700 bg-slate-800/70 p-5 space-y-3">
+            <div key={item.id} className="rounded-xl border border-slate-700 bg-white p-5 space-y-3">
+              <p className="ops-notice">Crew priority: {item.priority||"unknown"}</p>{item.hospitalAlertMessage&&<details><summary>Pre-arrival handover</summary><pre className="whitespace-pre-wrap text-xs mt-2">{item.hospitalAlertMessage}</pre></details>}
               <div className="flex justify-between items-start gap-3">
                 <div>
                   <p className="text-xs text-slate-400">Case ID</p>

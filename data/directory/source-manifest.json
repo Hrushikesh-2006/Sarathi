@@ -1,0 +1,100 @@
+{
+  "accessed": "2026-12-19",
+  "files": [
+    {
+      "filename": "osm-health.zip",
+      "url": "https://production-raw-data-api.s3.amazonaws.com/ISO3/IND/health_facilities/hotosm_ind_health_facilities_osm_geojson.zip",
+      "sha256": "5b2c036798554a5842b66dbbd88f98d4561269a5e05de377513fd6454f6deff3",
+      "bytes": 9533784,
+      "mutable": true,
+      "provenance": {
+        "license": "ODbL-1.0",
+        "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+        "attribution": "\u00a9 OpenStreetMap contributors; HOT / HDX",
+        "sourceUrl": "https://data.humdata.org/dataset/hotosm_ind_health_facilities",
+        "snapshot": "2026-10-09",
+        "downloadUrl": "https://production-raw-data-api.s3.amazonaws.com/ISO3/IND/health_facilities/hotosm_ind_health_facilities_osm_geojson.zip"
+      }
+    },
+    {
+      "filename": "india.osm.pbf",
+      "url": "https://download.geofabrik.de/asia/india-latest.osm.pbf",
+      "sha256": "4b5993ba931a1572afcfc5e2ce5f753b0cf109d2b5edc38d9ce9913c6032d34d",
+      "bytes": 1724715943,
+      "mutable": true,
+      "pbf": true,
+      "provenance": {
+        "license": "ODbL-1.0",
+        "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+        "attribution": "\u00a9 OpenStreetMap contributors; Geofabrik",
+        "sourceUrl": "https://download.geofabrik.de/asia/india.html",
+        "snapshot": "2026-12-18T21:21:19Z",
+        "downloadUrl": "https://download.geofabrik.de/asia/india-latest.osm.pbf"
+      }
+    },
+    {
+      "filename": "gov-blood-mirror.csv",
+      "url": "https://raw.githubusercontent.com/atmajitg/bloodbanks/8f9385c80a8fb1ea87328ba6d5846c6bdd7eb00a/blood-banks_raw.csv",
+      "sha256": "bb9fa8d1af90fb2af36e6abeff93e7070c42f08cf1b3c3fb3bbce80742b8c1ca",
+      "bytes": 910333,
+      "mutable": false,
+      "mirror": true,
+      "provenance": {
+        "license": "GODL-India",
+        "licenseUrl": "https://data.gov.in/Godl",
+        "attribution": "MoHFW / NIHFW, Government of India via OGD; historical mirror by atmajitg",
+        "sourceUrl": "https://data.gov.in/catalog/blood-bank-directory-national-health-portal",
+        "snapshot": null,
+        "downloadUrl": "https://raw.githubusercontent.com/atmajitg/bloodbanks/8f9385c80a8fb1ea87328ba6d5846c6bdd7eb00a/blood-banks_raw.csv",
+        "mirrorCommit": "8f9385c80a8fb1ea87328ba6d5846c6bdd7eb00a",
+        "status": "historical mirror; official file checksum not verified"
+      }
+    },
+    {
+      "filename": "gov-hospital-candidate.csv",
+      "url": "https://raw.githubusercontent.com/manasac1107/india-pharma-district-mai/22465962a50a99d5a64c4f78a16803cac6458115/02_Data/hospital_directory.csv",
+      "sha256": "1ddcad9f9b922142a4374c7b89b70fb6cefd8a257448c70a61e1c07d98845134",
+      "bytes": 10341256,
+      "mutable": false,
+      "mirror": true,
+      "provenance": {
+        "license": "GODL-India",
+        "licenseUrl": "https://data.gov.in/Godl",
+        "attribution": "MoHFW / NIHFW, Government of India via OGD; historical mirror by manasac1107",
+        "sourceUrl": "https://data.gov.in/catalog/hospital-directory-national-health-portal",
+        "snapshot": null,
+        "downloadUrl": "https://raw.githubusercontent.com/manasac1107/india-pharma-district-mai/22465962a50a99d5a64c4f78a16803cac6458115/02_Data/hospital_directory.csv",
+        "mirrorCommit": "22465962a50a99d5a64c4f78a16803cac6458115",
+        "status": "historical mirror; exact government edition and checksum not verified"
+      }
+    },
+    {
+      "filename": "boundary.geojson",
+      "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IND/ADM0/geoBoundaries-IND-ADM0_simplified.geojson",
+      "sha256": "b33778501228cd6a8b0f6708df6b31f37daaaa8b0676b3708d0d716abc973b4d",
+      "bytes": 1550557,
+      "provenance": {
+        "boundaryID": "IND-ADM0-84047592",
+        "boundarySource": "DataMeet India community, Election Commission of India",
+        "boundaryLicense": "Creative Commons Attribution 2.5 India (CC BY 2.5 IN)",
+        "licenseSource": "https://github.com/datameet/maps",
+        "boundaryYearRepresented": "2011",
+        "boundaryCanonical": "State / Union Territory",
+        "boundaryISO": "IND"
+      }
+    }
+  ],
+  "boundaryMetadataUrl": "https://www.geoboundaries.org/api/current/gbOpen/IND/ADM0/",
+  "osmPublisherMD5": "8a31098c4dbfaf5d9175c8828763ba32",
+  "officialGovernmentCatalogStatus": "Catalog pages accessible; direct resource downloads not recovered; mirrors historical and opt-in.",
+  "excludedSources": [
+    {
+      "url": "https://yashveeeeeeer.github.io/india-geodata/datasets/police-stations/",
+      "reason": "unspecified license"
+    },
+    {
+      "url": "https://www.arcgis.com/home/item.html?id=35371bda12c74ae39b19e5c45c91cc19",
+      "reason": "export not permitted"
+    }
+  ]
+}

@@ -8,6 +8,9 @@ export interface IDriver extends Document {
   phone: string;
   licenseNumber: string;
   vehicleNumber: string;
+  vehicleType: string;
+  verified: boolean;
+  presenceUpdatedAt?: Date;
   password?: string;
   isAvailable: boolean;
   currentLocation: {
@@ -51,6 +54,9 @@ const DriverSchema: Schema<IDriver> = new Schema(
       required: [true, 'Please provide a vehicle number'],
       unique: true,
     },
+    vehicleType: { type: String, enum: ['BLS', 'ALS', 'Patient transport', 'Neonatal', 'Other'], default: 'Other' },
+    presenceUpdatedAt: Date,
+    verified: { type: Boolean, default: false },
     password: {
       type: String,
       required: [true, 'Please provide a password'],
@@ -59,7 +65,7 @@ const DriverSchema: Schema<IDriver> = new Schema(
     },
     isAvailable: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     currentLocation: {
       type: {

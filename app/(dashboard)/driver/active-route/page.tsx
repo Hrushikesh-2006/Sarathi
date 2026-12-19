@@ -79,18 +79,6 @@ export default function ActiveNavigationPage() {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    if (!location || !trip?.dropoffLocation?.latitude || !trip?.dropoffLocation?.longitude) return;
-    const latDiff = Math.abs(location.latitude - trip.dropoffLocation.latitude);
-    const lngDiff = Math.abs(location.longitude - trip.dropoffLocation.longitude);
-    const approxDistance = Math.sqrt(latDiff * latDiff + lngDiff * lngDiff) * 111;
-    const roundedDistance = Number(approxDistance.toFixed(1));
-    setDistanceKm(roundedDistance);
-    const avgSpeedKmph = 35;
-    const calculatedEta = Math.max(1, Math.ceil((roundedDistance / avgSpeedKmph) * 60));
-    setEta(calculatedEta);
-  }, [location, trip?.dropoffLocation?.latitude, trip?.dropoffLocation?.longitude]);
-
   const navigationUrl = useMemo(() => {
     if (!trip?.dropoffLocation?.latitude || !trip?.dropoffLocation?.longitude) return null;
     if (!location) {
@@ -145,7 +133,7 @@ export default function ActiveNavigationPage() {
           tripId: trip.id,
           driverEmail: currentUser.email,
           location: { latitude: location.latitude, longitude: location.longitude },
-          etaMinutes: eta,
+          
         }),
       });
       const data = (await response.json()) as NotifyResponse | { error?: string };
@@ -269,7 +257,7 @@ export default function ActiveNavigationPage() {
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white/10 rounded-lg p-3 text-center border border-white/20">
             <p className="text-white/70 text-xs font-semibold mb-1">ETA</p>
-            <p className="text-white text-2xl font-black">{eta}</p>
+            <p className="text-white text-2xl font-black">{trip?.estimatedTime ?? "—"}</p>
             <p className="text-white/60 text-xs">mins</p>
           </div>
           <div className="bg-white/10 rounded-lg p-3 text-center border border-white/20">
@@ -303,19 +291,19 @@ export default function ActiveNavigationPage() {
             Traffic & Service Notification System
           </h3>
           <p className="text-slate-300 text-sm">
-            Generate and send live emergency alerts to hospital and nearby police stations from this driver interface.
+            Update in-app coordination requests. Acknowledgement is required; no external delivery or road clearance is assumed.
           </p>
           <div className="grid md:grid-cols-2 gap-3">
             <div className="bg-slate-900/70 border border-slate-700 rounded-lg p-3">
               <p className="text-xs text-emerald-300 mb-2 font-semibold">Hospital Message</p>
               <pre className="text-xs text-slate-200 whitespace-pre-wrap font-mono">
-                {hospitalMessage || 'No message generated yet. Click "Send Notifications Now".'}
+                {hospitalMessage || 'No message generated yet. Click "Refresh coordination request".'}
               </pre>
             </div>
             <div className="bg-slate-900/70 border border-slate-700 rounded-lg p-3">
               <p className="text-xs text-blue-300 mb-2 font-semibold">Police Message</p>
               <pre className="text-xs text-slate-200 whitespace-pre-wrap font-mono">
-                {policeMessage || 'No message generated yet. Click "Send Notifications Now".'}
+                {policeMessage || 'No message generated yet. Click "Refresh coordination request".'}
               </pre>
             </div>
           </div>
@@ -324,7 +312,7 @@ export default function ActiveNavigationPage() {
             <div className="bg-blue-950/40 border border-blue-700 rounded-lg p-3">
               <p className="text-sm font-semibold text-blue-200 mb-2 flex items-center gap-2">
                 <ShieldAlert size={15} />
-                Notified Police Stations
+                Traffic requests queued for
               </p>
               <div className="grid md:grid-cols-3 gap-2 text-xs text-blue-100">
                 {policeStations.map((station) => (
@@ -350,7 +338,7 @@ export default function ActiveNavigationPage() {
               disabled={sendingNotify || !trip}
             >
               <Send size={16} />
-              <span>{sendingNotify ? 'Sending...' : 'Send Notifications Now'}</span>
+              <span>{sendingNotify ? 'Sending...' : 'Refresh coordination request'}</span>
             </GlowButton>
           </div>
           {error && <p className="text-red-300 text-sm">{error}</p>}

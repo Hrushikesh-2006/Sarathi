@@ -24,16 +24,16 @@ export async function GET(request: NextRequest) {
     const latitude = Number(searchParams.get('latitude'));
     const longitude = Number(searchParams.get('longitude'));
 
-    const query: Record<string, unknown> = { isEmergencyAvailable: true };
+    const query: Record<string, unknown> = { dispatchEnabled:true, isEmergencyAvailable: true };
     if (specialization) {
-      query.specialties = { $regex: specialization, $options: 'i' };
+      query.specialties = specialization;
     }
 
     const hospitals = await Hospital.find(query).lean();
 
     const enrichedHospitals = hospitals
       .map((hospital) => ({
-        ...hospital,
+        _id:hospital._id,name:hospital.name,address:hospital.address,phone:hospital.phone,city:hospital.city,zone:hospital.zone,latitude:hospital.latitude,longitude:hospital.longitude,specialties:hospital.specialties,availability:"unknown",
         distanceKm:
           Number.isFinite(latitude) && Number.isFinite(longitude)
             ? calculateDistanceKm(latitude, longitude, hospital.latitude, hospital.longitude)

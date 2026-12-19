@@ -1,3 +1,4 @@
+import {session,denied} from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -7,6 +8,7 @@ const ALLOWED_STATUS = new Set(['accepted', 'in-progress', 'completed', 'cancell
 const ALLOWED_STAGE = new Set(['reached_pickup', 'reached_hospital', 'completed']);
 
 export async function POST(request: NextRequest) {
+  const actor=session(request,'driver'); if(!actor)return denied();
   try {
     await connectDB();
     const body = await request.json();
@@ -36,12 +38,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid stage update.' }, { status: 400 });
     }
 
-    const driver = await Driver.findOne({ email: driverEmail.toLowerCase() });
+    const driver = await Driver.findOne({ _id: actor.id, email: driverEmail.toLowerCase(), verified:true });
     if (!driver) {
       return NextResponse.json({ error: 'Driver not found.' }, { status: 404 });
     }
 
-    const trip = await EmergencyTrip.findById(tripId);
+    const trip = await EmergencyTrip.findOne({_id:tripId,driverId:actor.id,status:{$in:['assigned','accepted','in-progress']}});
     if (!trip) {
       return NextResponse.json({ error: 'Trip not found.' }, { status: 404 });
     }
@@ -51,28 +53,17 @@ export async function POST(request: NextRequest) {
     if (stage === 'reached_hospital') nextStatus = 'accepted';
     if (stage === 'completed') nextStatus = 'completed';
 
+    if (nextStatus && nextStatus!=='cancelled' && !({assigned:['in-progress','accepted'],accepted:['in-progress','completed'], 'in-progress':['accepted','completed']} as Record<string,string[]>)[trip.status]?.includes(nextStatus)) return NextResponse.json({error:'Invalid trip transition'},{status:409});
     if (nextStatus) {
       trip.status = nextStatus;
     }
 
-    if (nextStatus === 'completed') {
+    if (nextStatus === 'completed' || nextStatus === 'cancelled') {
       const now = new Date();
       trip.completedAt = now;
       driver.isAvailable = true;
 
-      // Demo behavior: closing work marks all active trips for this driver as completed.
-      await EmergencyTrip.updateMany(
-        {
-          driverId: driver._id,
-          status: { $in: ['assigned', 'accepted', 'in-progress'] },
-        },
-        {
-          $set: {
-            status: 'completed',
-            completedAt: now,
-          },
-        }
-      );
+
     }
 
     if (

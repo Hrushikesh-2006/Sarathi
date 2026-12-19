@@ -2,6 +2,14 @@ import mongoose from 'mongoose';
 
 const EmergencyTripSchema = new mongoose.Schema(
   {
+    priority: {type: String, enum: ['critical','urgent','routine','unknown'], default:'unknown'},
+    reporterPhone: {type:String,select:false},
+    patientPickedUpAt: Date,
+    hospitalAlertMessage: String,
+    alertsQueuedAt: Date,
+    trafficAcknowledgedAt: Date,
+    trafficAcknowledgedBy: String,
+    trafficAcks: {type:[String],default:[]},
     driverId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Driver',

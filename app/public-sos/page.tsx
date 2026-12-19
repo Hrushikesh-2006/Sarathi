@@ -9,7 +9,7 @@ type SosResponse = {
   success: boolean;
   tripId: string;
   status: string;
-  etaMinutes: number;
+  etaMinutes: number | null;
   message?: string;
   hospital?: {
     name: string;
@@ -129,7 +129,7 @@ export default function PublicSosPage() {
 
       const registration = await navigator.serviceWorker.ready;
       await registration.showNotification('SARATHI Quick SOS', {
-        body: 'Tap notification action to open SOS quickly from lock screen.',
+        body: 'Tap this notification to open SOS. It does not automatically dispatch help.',
         icon: '/favicon.ico',
         badge: '/favicon.ico',
         requireInteraction: true,
@@ -208,12 +208,10 @@ export default function PublicSosPage() {
     setTrackError(null);
     setTrackLoading(true);
     try {
-      const normalizedPhone = trackPhone.replace(/[^\d+]/g, '').trim();
-      if (normalizedPhone.length < 10) {
-        throw new Error('Enter a valid phone number to track.');
-      }
+      
+      // Tracking is authorized by the signed session, not phone number.
 
-      const response = await fetch(`/api/emergency/track?phone=${encodeURIComponent(normalizedPhone)}`);
+      const response = await fetch('/api/emergency/track');
       const data = (await response.json()) as TrackResponse | { error?: string };
       if (!response.ok || !('success' in data && data.success)) {
         const message = 'error' in data && data.error ? data.error : 'Failed to track SOS.';
@@ -230,7 +228,7 @@ export default function PublicSosPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white px-4 py-10">
+    <div className="ops-shell min-h-screen px-4 py-10">
       <div className="max-w-xl mx-auto">
         <div className="rounded-2xl border border-red-500/30 bg-slate-900/70 p-6 md:p-8">
           <div className="flex items-center gap-3 mb-6">
@@ -290,7 +288,7 @@ export default function PublicSosPage() {
               className="w-full rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 transition-colors inline-flex items-center justify-center gap-2"
             >
               <BellRing className="h-4 w-4" />
-              {quickActionEnabled ? 'Quick SOS Action Enabled' : 'Enable Lock-Screen Quick SOS'}
+              {quickActionEnabled ? 'SOS notification created' : 'Enable Notification SOS shortcut'}
             </button>
             <p className="mt-2 text-xs text-amber-100/90">
               Best support is on Android Chrome after installing as app (PWA).
@@ -308,10 +306,10 @@ export default function PublicSosPage() {
 
           {result && (
             <div className="mt-4 rounded-lg border border-emerald-600/50 bg-emerald-950/20 p-4 text-sm space-y-2">
-              <p className="font-semibold text-emerald-300">Request recorded — dispatch is not confirmed. For a real emergency call 112 or 108.</p>
+              <p className="font-semibold text-emerald-300">Request recorded — dispatch is not confirmed. For a real emergency call 112.</p>
               <p>Trip ID: {result.tripId}</p>
               <p>Status: {result.status}</p>
-              <p>ETA: {result.etaMinutes} min</p>
+              <p>ETA: {result.etaMinutes===null?"Not available":result.etaMinutes+" min"}</p>
               {result.driver && <p>Driver: {result.driver.fullName} ({result.driver.phone})</p>}
               {result.hospital && <p>Hospital: {result.hospital.name}</p>}
               {result.policeStation && <p>Police: {result.policeStation.name}</p>}
@@ -326,17 +324,7 @@ export default function PublicSosPage() {
           <div className="mt-6 border-t border-slate-700 pt-6">
             <h2 className="text-lg font-bold mb-2">{t('sos.trackTitle')}</h2>
             <form onSubmit={handleTrackExistingSos} className="space-y-3">
-              <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-3">
-                <Phone className="h-4 w-4 text-slate-400" />
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  placeholder="Enter same phone number"
-                  value={trackPhone}
-                  onChange={(event) => setTrackPhone(event.target.value)}
-                  className="w-full bg-transparent outline-none text-base"
-                />
-              </div>
+              
               <button
                 type="submit"
                 disabled={trackLoading}
@@ -354,7 +342,7 @@ export default function PublicSosPage() {
 
             {trackResult && (
               <div className="mt-3 rounded-lg border border-blue-600/50 bg-blue-950/20 p-4 text-sm space-y-2">
-                <p className="font-semibold text-blue-300">Live SOS Tracking</p>
+                <p className="font-semibold text-blue-300">Track this browser’s SOS</p>
                 <p>Status: {trackResult.trip.status}</p>
                 <p>Update: {trackResult.message}</p>
                 {trackResult.trip.estimatedTime && <p>ETA: {trackResult.trip.estimatedTime} min</p>}

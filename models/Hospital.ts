@@ -2,6 +2,9 @@ import mongoose, { Document, Model, Schema } from 'mongoose';
 
 export interface IHospital extends Document {
   name: string;
+  accessPasswordHash?: string;
+  dispatchEnabled: boolean;
+  capacityUpdatedAt?: Date;
   address: string;
   latitude: number;
   longitude: number;
@@ -14,7 +17,7 @@ export interface IHospital extends Document {
   isEmergencyAvailable: boolean;
  ambulanceCount: number;
   rating?: number;
-  city: 'Hyderabad' | 'Secunderabad';
+  city: string;
   zone?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -22,6 +25,9 @@ export interface IHospital extends Document {
 
 const HospitalSchema: Schema<IHospital> = new Schema(
   {
+    accessPasswordHash: { type: String, select: false },
+    dispatchEnabled: { type: Boolean, default: false },
+    capacityUpdatedAt: Date,
     name: {
       type: String,
       required: [true, 'Please provide hospital name'],
@@ -79,7 +85,6 @@ const HospitalSchema: Schema<IHospital> = new Schema(
     },
     city: {
       type: String,
-      enum: ['Hyderabad', 'Secunderabad'],
       required: true,
     },
     zone: {

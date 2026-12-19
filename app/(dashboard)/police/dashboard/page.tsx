@@ -17,6 +17,8 @@ type PoliceAlert = {
   id: string;
   status: string;
   emergencyType: string;
+  priority?: string;
+  acknowledged?: boolean;
   etaMinutes: number | null;
   policeAlertMessage: string | null;
   policeAlertMeta: {
@@ -110,17 +112,19 @@ export default function PoliceDashboardPage() {
     [alerts]
   );
 
-  function logout() {
+  async function acknowledge(id:string){try{const r=await fetch('/api/police/alerts',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({tripId:id})});if(!r.ok)throw Error('Could not acknowledge');await fetchAlerts();}catch(e){setError(String(e));}}
+  async function logout() {
+    await fetch('/api/auth/logout',{method:'POST'});
     localStorage.removeItem('currentPoliceStation');
     window.location.href = '/police-login';
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white p-4 md:p-8">
+    <div className="ops-shell min-h-screen p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-4xl font-black">Police Green Corridor Dashboard</h1>
+            <h1 className="text-4xl font-black">Police Traffic coordination desk</h1>
             <p className="text-slate-300">
               {station?.name} | {station?.jurisdiction}
             </p>
@@ -161,6 +165,7 @@ export default function PoliceDashboardPage() {
         <div className="space-y-4">
           {alerts.map((alert) => (
             <div key={alert.id} className="rounded-xl border border-slate-700 bg-slate-800/80 p-5 space-y-4">
+              <div className="flex gap-2 items-center flex-wrap"><span className="ops-notice">Priority: {alert.priority||"unknown"}</span><button disabled={alert.acknowledged||!["assigned","accepted","in-progress"].includes(alert.status)} className="ops-primary" onClick={()=>acknowledge(alert.id)}>{alert.acknowledged?"Acknowledged":"Acknowledge request"}</button><span className="ops-muted text-xs">Not a confirmed corridor or signal override.</span></div>
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                 <div>
                   <p className="text-xs text-slate-400">Alert ID</p>

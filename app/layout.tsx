@@ -37,7 +37,6 @@ export default function RootLayout({
         className={`antialiased bg-gray-950 text-white overflow-x-hidden`}
       >
         <LanguageProvider>
-          <SpaceBackdrop />
           <div className="relative z-10">
             <Navbar />
             {children}

@@ -27,7 +27,8 @@ export const Navbar = () => {
     }
   });
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout",{method:"POST"});
     localStorage.removeItem('currentUser');
     setUser(null);
     window.location.href = '/';

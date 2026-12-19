@@ -1,3 +1,4 @@
+import { withSession } from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Driver not found.' }, { status: 404 });
     }
 
-    return NextResponse.json({
+    return withSession(NextResponse.json({
       success: true,
       message: 'OTP verified. Login successful.',
       driver: {
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
         vehicleNumber: driver.vehicleNumber,
         licenseNumber: driver.licenseNumber,
       },
-    });
+    }), driver._id, 'driver');
   } catch (error) {
     console.error('Driver OTP verify error:', error);
     return NextResponse.json({ error: 'Failed to verify OTP.' }, { status: 500 });
