@@ -61,7 +61,8 @@ export async function POST(request: NextRequest) {
     if (nextStatus === 'completed' || nextStatus === 'cancelled') {
       const now = new Date();
       trip.completedAt = now;
-      driver.isAvailable = true;
+      trip.dispatchKey = undefined;
+      driver.isAvailable = false;
 
 
     }

@@ -5,6 +5,7 @@ export interface IHospital extends Document {
   accessPasswordHash?: string;
   dispatchEnabled: boolean;
   capacityUpdatedAt?: Date;
+  bedCountUpdatedAt?: Date;
   address: string;
   latitude: number;
   longitude: number;
@@ -28,6 +29,7 @@ const HospitalSchema: Schema<IHospital> = new Schema(
     accessPasswordHash: { type: String, select: false },
     dispatchEnabled: { type: Boolean, default: false },
     capacityUpdatedAt: Date,
+    bedCountUpdatedAt: Date,
     name: {
       type: String,
       required: [true, 'Please provide hospital name'],
@@ -58,11 +60,11 @@ const HospitalSchema: Schema<IHospital> = new Schema(
       default: [],
     },
     bedsAvailable: {
-      type: Number,
+      type: Number, min: 0,
       default: 0,
     },
     totalBeds: {
-      type: Number,
+      type: Number, min: 0,
       default: 0,
     },
     type: {

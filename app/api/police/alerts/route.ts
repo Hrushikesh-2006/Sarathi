@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
       .lean();
 
     const driverIds=trips.map(t=>t.driverId).filter(Boolean);
-    const drivers=await Driver.find({_id:{$in:driverIds}}).select('fullName vehicleNumber currentLocation').lean();
+    const drivers=await Driver.find({_id:{$in:driverIds}}).select('fullName vehicleNumber vehicleType currentLocation').lean();
     const driversById=new Map(drivers.map(d=>[String(d._id),d]));
     const alerts = trips.map((trip) => {
       const driver = driversById.get(String(trip.driverId));
@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
         priority: trip.priority,
         acknowledged: (trip.trafficAcks??[]).includes(actor.id),
         etaMinutes: trip.estimatedTime ?? null,
+        etaUpdatedAt: trip.etaUpdatedAt ?? null,
         policeAlertMessage: trip.alertsQueuedAt ? trip.policeAlertMessage ?? null : null,
         policeAlertMeta: null,
         createdAt: trip.createdAt,
@@ -53,6 +54,7 @@ export async function GET(request: NextRequest) {
               fullName: driver.fullName,
               phone: null,
               vehicleNumber: driver.vehicleNumber,
+              vehicleType: driver.vehicleType,
               liveMapUrl:
                 typeof driverLat === 'number' && typeof driverLng === 'number'
                   ? `https://www.google.com/maps?q=${driverLat},${driverLng}`

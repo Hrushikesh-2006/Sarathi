@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import HospitalCapacity from '@/components/dispatch/HospitalCapacity';
+import {priorityRank} from '@/lib/dispatch';
 import { Ambulance, Clock3, MapPinned, Phone, User, ShieldCheck } from 'lucide-react';
 
 type HospitalCase = {
@@ -11,6 +13,7 @@ type HospitalCase = {
   status: string;
   hospitalCaseStatus: 'pending' | 'registered' | 'ready';
   etaMinutes: number | null;
+  etaUpdatedAt?: string|null;
   user: {
     fullName: string;
     phone: string;
@@ -19,6 +22,7 @@ type HospitalCase = {
     fullName: string;
     phone: string;
     vehicleNumber: string;
+    vehicleType?: string;
     mapUrl: string | null;
   } | null;
   pickupMapUrl: string | null;
@@ -57,9 +61,9 @@ export default function HospitalDashboardPage() {
   const fetchCases = useCallback(async () => {
     if (!hospital?.id) return;
     setError('');
-    setLoading(true);
+    // Keep existing cards visible during background polling.
     try {
-      const response = await fetch(`/api/hospital/cases?hospitalId=${hospital.id}`);
+      const response = await fetch(`/api/hospital/cases?hospitalId=${hospital.id}`,{cache:'no-store'});
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || 'Failed to load cases.');
@@ -80,7 +84,7 @@ export default function HospitalDashboardPage() {
   }, [hospital?.id, fetchCases]);
 
   const activeCases = useMemo(
-    () => cases.filter((item) => ['assigned', 'in-progress', 'accepted'].includes(item.status)),
+    () => cases.filter((item) => ['assigned', 'in-progress', 'accepted'].includes(item.status)).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority)),
     [cases]
   );
 
@@ -104,7 +108,6 @@ export default function HospitalDashboardPage() {
     }
   }
 
-  async function capacity(accepting:boolean){try{const r=await fetch('/api/hospital/capacity',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({isEmergencyAvailable:accepting})});if(!r.ok)throw Error('Capacity update failed');setError('Receiving status updated; refresh within 30 minutes.');}catch(e){setError(String(e));}}
   async function assign(caseId:string){try{const r=await fetch('/api/emergency/assign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tripId:caseId})});const d=await r.json();if(!r.ok)throw Error(d.error);await fetchCases();}catch(e){setError(String(e));}}
   async function logout() {
     await fetch('/api/auth/logout',{method:'POST'});
@@ -117,7 +120,7 @@ export default function HospitalDashboardPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-4xl font-black">Hospital Emergency Desk</h1><a href="/hospital/operations" className="text-cyan-300 underline">Hospital operations training sandbox</a>
+            <h1 className="text-4xl font-black">Hospital Emergency Desk</h1>
             <p className="text-slate-300">{hospital?.name ?? 'Loading hospital...'}</p>
           </div>
           <button onClick={logout} className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-semibold">
@@ -125,7 +128,7 @@ export default function HospitalDashboardPage() {
           </button>
         </div>
 
-        <div className="ops-panel mb-5"><h2 className="font-bold text-lg">Receiving desk availability</h2><p className="ops-muted text-sm mb-3">Update every 30 minutes. This does not reserve beds or confirm individual acceptance.</p><div className="flex flex-wrap gap-2"><button className="ops-primary" onClick={()=>capacity(true)}>Accepting referral requests</button><button className="ops-secondary" onClick={()=>capacity(false)}>Not accepting</button></div></div>
+        <HospitalCapacity/>
         {cases.filter(c=>c.status==='pending').map(c=><div key={c.id} className="ops-panel mb-3"><strong>Pending public SOS · {c.emergencyType}</strong><p className="ops-muted">Dispatch not confirmed</p><button className="ops-primary mt-2" onClick={()=>assign(c.id)}>Assign nearest verified available driver</button></div>)}
         {error && <div className="mb-4 bg-red-900/40 border border-red-700 rounded-lg p-3 text-red-200">{error}</div>}
 
@@ -151,7 +154,7 @@ export default function HospitalDashboardPage() {
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-slate-400">Emergency</p>
-                  <p className="font-bold text-amber-300 uppercase">{item.emergencyType}</p>
+                  <p className="font-bold text-amber-300 uppercase">{item.emergencyType.replaceAll("_"," ")}</p>
                 </div>
               </div>
 
@@ -167,9 +170,9 @@ export default function HospitalDashboardPage() {
               </div>
 
               <div className="text-sm space-y-1">
-                <p className="flex items-center gap-2"><Clock3 size={14} /> ETA: {item.etaMinutes ?? 'N/A'} min</p>
+                <p className="flex items-center gap-2"><Clock3 size={14} /> ETA: {item.etaMinutes===null?'Unknown':item.etaMinutes+' min'} {item.etaUpdatedAt&&<span className='ops-muted text-xs'>· {new Date(item.etaUpdatedAt).toLocaleTimeString()}</span>}</p>
                 <p className="flex items-center gap-2"><User size={14} /> User: {item.user?.fullName ?? 'N/A'} ({item.user?.phone ?? 'N/A'})</p>
-                <p className="flex items-center gap-2"><Ambulance size={14} /> Driver: {item.driver?.fullName ?? 'N/A'} | Vehicle: {item.driver?.vehicleNumber ?? 'N/A'}</p>
+                <p className="flex items-center gap-2"><Ambulance size={14} /> Driver: {item.driver?.fullName ?? 'N/A'} | Vehicle: {item.driver?.vehicleNumber ?? 'N/A'} {item.driver?.vehicleType && '('+item.driver.vehicleType+')'}</p>
                 <p className="flex items-center gap-2"><Phone size={14} /> Driver Contact: {item.driver?.phone ?? 'N/A'}</p>
               </div>
 
@@ -199,7 +202,7 @@ export default function HospitalDashboardPage() {
                   className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-900 disabled:text-emerald-200 rounded-lg text-sm inline-flex items-center gap-2"
                 >
                   <ShieldCheck size={14} />
-                  Register Case
+                  Acknowledge case
                 </button>
                 <button
                   onClick={() => updateCaseStatus(item.id, 'ready')}

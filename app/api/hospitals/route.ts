@@ -21,10 +21,10 @@ export async function GET(request: NextRequest) {
     await connectDB();
     const { searchParams } = new URL(request.url);
     const specialization = searchParams.get('specialization');
-    const latitude = Number(searchParams.get('latitude'));
-    const longitude = Number(searchParams.get('longitude'));
+    const latitude = searchParams.has('latitude')?Number(searchParams.get('latitude')):NaN;
+    const longitude = searchParams.has('longitude')?Number(searchParams.get('longitude')):NaN;
 
-    const query: Record<string, unknown> = { dispatchEnabled:true, isEmergencyAvailable: true };
+    const query: Record<string, unknown> = { dispatchEnabled:true, ...(searchParams.get("purpose")==="login"?{}:{isEmergencyAvailable:true}) };
     if (specialization) {
       query.specialties = specialization;
     }
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     const enrichedHospitals = hospitals
       .map((hospital) => ({
-        _id:hospital._id,name:hospital.name,address:hospital.address,phone:hospital.phone,city:hospital.city,zone:hospital.zone,latitude:hospital.latitude,longitude:hospital.longitude,specialties:hospital.specialties,availability:"unknown",
+        _id:hospital._id,name:hospital.name,address:hospital.address,phone:hospital.phone,city:hospital.city,zone:hospital.zone,latitude:hospital.latitude,longitude:hospital.longitude,specialties:hospital.specialties,availability:hospital.capacityUpdatedAt&&Date.now()-new Date(hospital.capacityUpdatedAt).getTime()<1800000?"hospital_reported":"unknown",bedsAvailable:hospital.bedCountUpdatedAt&&Date.now()-new Date(hospital.bedCountUpdatedAt).getTime()<1800000?hospital.bedsAvailable:null,bedCountUpdatedAt:hospital.bedCountUpdatedAt??null,
         distanceKm:
           Number.isFinite(latitude) && Number.isFinite(longitude)
             ? calculateDistanceKm(latitude, longitude, hospital.latitude, hospital.longitude)

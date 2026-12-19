@@ -1,10 +1,2 @@
-'use client';
-import { useState } from 'react';
-import Link from 'next/link';
-type Bed = { id: string; ward: string; status: 'available' | 'reserved' | 'occupied' | 'cleaning' };
-const initial: Bed[] = Array.from({length:12}, (_,i)=>({id:`${i<4?'ICU':'GEN'}-${i+1}`,ward:i<4?'ICU':'General',status:'available'}));
-export default function Operations(){
- const [beds,setBeds]=useState(initial);
- const [filter,setFilter]=useState('All');
- return <main className="min-h-screen bg-slate-950 text-white p-6 md:p-12"><div className="max-w-6xl mx-auto space-y-6"><Link href="/hospital/dashboard" className="text-cyan-300">← Hospital dashboard</Link><p className="text-amber-300 text-sm">TRAINING SANDBOX · Synthetic beds only · Changes are not saved or shared</p><h1 className="text-4xl font-bold">Hospital operations</h1><p className="text-slate-400">Ward capacity and emergency admission readiness</p><div className="grid grid-cols-2 md:grid-cols-4 gap-4">{(['available','reserved','occupied','cleaning'] as const).map(status=><div key={status} className="rounded-xl border border-slate-700 p-5 bg-slate-900"><p className="capitalize text-slate-400">{status}</p><p className="text-3xl font-bold">{beds.filter(b=>b.status===status).length}</p></div>)}</div><label>Ward <select className="bg-slate-800 p-2 rounded" value={filter} onChange={e=>setFilter(e.target.value)}>{['All','ICU','General'].map(x=><option key={x}>{x}</option>)}</select></label><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{beds.filter(b=>filter==='All'||b.ward===filter).map(b=><article key={b.id} className="bg-slate-900 border border-slate-700 rounded-xl p-5"><h2 className="font-bold">{b.id}</h2><p className="text-slate-400">{b.ward}</p><label className="block mt-3">Bed status <select className="block w-full bg-slate-800 rounded p-2" value={b.status} onChange={e=>setBeds(prev=>prev.map(x=>x.id===b.id?{...x,status:e.target.value as Bed['status']}:x))}>{['available','reserved','occupied','cleaning'].map(s=><option key={s}>{s}</option>)}</select></label></article>)}</div></div></main>;
-}
+import {redirect} from 'next/navigation';
+export default function Operations(){redirect('/hospital/dashboard');}

@@ -20,7 +20,7 @@ const EmergencyTripSchema = new mongoose.Schema(
     },
     emergencyType: {
       type: String,
-      enum: ['medical', 'accident', 'fire', 'crime', 'police', 'heart_attack', 'pediatric', 'trauma', 'stroke', 'burn'],
+      enum: ['medical', 'accident', 'fire', 'crime', 'police', 'heart_attack', 'pediatric', 'trauma', 'stroke', 'burn', 'maternity', 'organ_transport'],
       required: true,
     },
     pickupLocation: {
@@ -63,6 +63,9 @@ const EmergencyTripSchema = new mongoose.Schema(
       generatedAt: Date,
     },
     estimatedTime: Number,
+    etaUpdatedAt: Date,
+    organDestinationConfirmed: Boolean,
+    dispatchKey: String,
     actualTime: Number,
     distance: Number,
     createdAt: {
@@ -74,4 +77,7 @@ const EmergencyTripSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+EmergencyTripSchema.index({hospitalId:1,status:1,createdAt:-1});
+EmergencyTripSchema.index({notifiedPoliceStationIds:1,status:1,updatedAt:-1});
+EmergencyTripSchema.index({dispatchKey:1},{unique:true,sparse:true});
 export default mongoose.models.EmergencyTrip || mongoose.model('EmergencyTrip', EmergencyTripSchema);

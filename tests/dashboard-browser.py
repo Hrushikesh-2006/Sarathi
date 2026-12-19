@@ -1,0 +1,25 @@
+"""Optional real Chromium smoke test. All entities and credentials are isolated test fixtures."""
+import os
+from playwright.sync_api import sync_playwright, expect
+base=os.environ['TEST_BASE_URL']
+pw=os.environ['TEST_OPERATOR_PASSWORD']
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    for role,name,heading,alert in [('hospital','TEST ONLY Receiving 0','Hospital Emergency Desk','Acknowledge case'),('police','TEST ONLY Traffic 0','Police Traffic coordination desk','Acknowledge request')]:
+        context=browser.new_context(viewport={'width':390,'height':844})
+        page=context.new_page()
+        page.goto(f'{base}/{role}-login',wait_until='domcontentloaded',timeout=60000)
+        page.get_by_text(name,exact=True).first.click(timeout=60000)
+        page.get_by_placeholder('Institution password').fill(pw)
+        page.locator('button[type=submit]').click()
+        expect(page.get_by_role('heading',name=heading)).to_be_visible(timeout=60000)
+        expect(page.get_by_text('TS00ZZ0001',exact=False).first).to_be_visible(timeout=60000)
+        expect(page.get_by_text('critical',exact=False).first).to_be_visible(timeout=60000)
+        expect(page.get_by_text('ETA: Unknown',exact=False).first).to_be_visible(timeout=60000)
+        expect(page.get_by_role('button',name=alert).first).to_be_visible(timeout=60000)
+        if role=='hospital':
+            expect(page.get_by_label('Available beds')).to_have_value('12')
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 2'),f'{role} mobile overflow'
+        context.close()
+    browser.close()
+print('PASS Chromium mobile: actual institution login pages, matching alert vehicle, critical priority, unknown ETA, acknowledgement and bed management.')

@@ -67,7 +67,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Trip not found.' }, { status: 404 });
     }
 
-    if(!['heart_attack','accident','medical','pediatric','stroke','burn','trauma'].includes(mappedType))return NextResponse.json({error:'Invalid concern'},{status:400});
+    if(!['heart_attack','accident','medical','pediatric','stroke','burn','trauma','maternity','organ_transport'].includes(mappedType))return NextResponse.json({error:'Invalid concern'},{status:400});
     if(trip.alertsQueuedAt)return NextResponse.json({error:'Contact dispatch to change an active pre-arrival request.'},{status:409});
     trip.emergencyType=mappedType;
     trip.hospitalId=undefined;trip.hospitalName=undefined;trip.dropoffLocation=undefined;trip.estimatedTime=undefined;

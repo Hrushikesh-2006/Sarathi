@@ -61,6 +61,8 @@ export async function GET(request: NextRequest) {
         priority: trip.priority,
         hospitalAlertMessage: trip.hospitalAlertMessage,
         trafficAcknowledgedAt: trip.trafficAcknowledgedAt,
+        alertsQueuedAt: trip.alertsQueuedAt,
+        etaUpdatedAt: trip.etaUpdatedAt,
         emergencyType: trip.emergencyType,
         hospitalCaseStatus: trip.hospitalCaseStatus ?? 'pending',
         hospitalCaseRegisteredAt: trip.hospitalCaseRegisteredAt ?? null,

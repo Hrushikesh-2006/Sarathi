@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     const reserved=await Driver.findOneAndUpdate({_id:driver._id,isAvailable:true,verified:true,presenceUpdatedAt:{$gte:new Date(Date.now()-10*60*1000)}},{$set:{isAvailable:false}},{new:true});
     if(!reserved)return NextResponse.json({error:'Driver no longer available.'},{status:409});
-    const assigned=await EmergencyTrip.findOneAndUpdate({_id:tripId,hospitalId:actor.id,status:'pending'},{$set:{driverId:driver._id,status:'assigned'}},{new:true});
+    const assigned=await EmergencyTrip.findOneAndUpdate({_id:tripId,hospitalId:actor.id,status:'pending'},{$set:{driverId:driver._id,status:'assigned',dispatchKey:String(driver._id)}},{new:true});
     if(!assigned){await Driver.updateOne({_id:driver._id},{$set:{isAvailable:true}});return NextResponse.json({error:'Trip already changed.'},{status:409});}
     trip.driverId=driver._id;trip.status='assigned';
     return NextResponse.json({

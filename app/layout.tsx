@@ -6,7 +6,7 @@ import { SpaceBackdrop } from "@/components/shared/SpaceBackdrop";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export const metadata: Metadata = {
-  title: "SARATHI - Emergency Navigation System",
+  title: "SARATHI — Guiding Heroes. Saving Lives.",
   description: "AI-powered emergency response platform for ambulance, police, and fire services",
   manifest: "/manifest.webmanifest",
   viewport: "width=device-width, initial-scale=1",
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
+    apple: "/sarathi-192.png",
   },
 };
 
@@ -31,7 +31,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         {process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY && <script async src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY}&libraries=places,routes,marker`} />}
-        <meta name="theme-color" content="#991b1b" />
+        <meta name="theme-color" content="#087f83" />
       </head>
       <body
         className={`antialiased bg-gray-950 text-white overflow-x-hidden`}

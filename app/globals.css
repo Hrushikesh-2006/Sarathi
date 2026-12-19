@@ -281,3 +281,15 @@ select {
 .home-step i {background:#dff2ed;color:#0b7d70;padding:12px;border-radius:12px}.home-step p {font-size:13px;color:#637b82;margin-top:2px}.home-connector {height:14px;border-left:2px dashed #a9cec5;margin-left:38px}
 .home-workspaces h2,.home-help h2 {font-size:26px;font-weight:750;letter-spacing:-.03em}.home-role-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}.home-role {background:white;border:1px solid #d7e5e3;border-radius:18px;padding:24px;display:flex;flex-direction:column}.home-role-icon {color:#087f73;background:#e4f3ee;padding:12px;border-radius:12px;align-self:flex-start}.home-role h3 {font-size:20px;font-weight:750;margin-top:15px}.home-role p {color:#5b747b;margin:8px 0 18px;line-height:1.55;flex:1}.home-role a {display:flex;justify-content:space-between;color:#087f73;font-weight:700;border-top:1px solid #e4edeb;padding-top:15px}.home-help {background:#e4f1ee;border-radius:18px;padding:25px;display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:24px}.home-help p {color:#4d6c70;margin-top:6px}
 @media(max-width:800px){.home-hero{grid-template-columns:1fr;gap:30px;padding:35px 0}.home-role-grid{grid-template-columns:1fr}.home-help{align-items:flex-start;flex-direction:column}.home-inner{padding:0 18px 32px}}
+
+/* Operational surfaces: keep alerts readable at ambulance-phone widths. */
+.ops-shell .bg-slate-900\/60,.ops-shell .bg-slate-900\/70,.ops-shell .bg-slate-800\/60 {background:#edf5f5;border-color:#d9e5e7;color:#172e38;}
+.ops-shell .text-amber-300 {color:#8b520b}
+.ops-shell .bg-red-900\/40,.ops-shell .bg-red-900\/30 {background:#fff0ef;color:#a92424;border-color:#f3c5c5}
+.ops-shell .text-red-200 {color:#a92424}
+.ops-shell .bg-blue-900\/40 {background:#e7f2fb;color:#14578b;border-color:#c7ddef}
+.ops-shell .text-blue-200 {color:#14578b}
+.ops-shell pre,.ops-shell .ops-panel,.ops-shell .ops-choice {overflow-wrap:anywhere;min-width:0}
+.ops-shell pre {white-space:pre-wrap}
+.ops-shell input:focus-visible,.ops-shell button:focus-visible,.ops-shell a:focus-visible,.ops-shell select:focus-visible {outline:3px solid #37aaa0;outline-offset:2px}
+@media(max-width:480px){.ops-panel{padding:16px}.ops-shell h1{font-size:1.75rem;line-height:1.15}.ops-shell .ops-primary,.ops-shell .ops-secondary{min-height:44px}}

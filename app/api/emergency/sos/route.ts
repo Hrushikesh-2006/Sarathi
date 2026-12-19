@@ -4,7 +4,7 @@ import {session,withSession,denied} from '@/lib/session';
 import EmergencyTrip from '@/models/EmergencyTrip';
 import Hospital from '@/models/Hospital';
 import { validLocation,km,specialtyMatches } from '@/lib/dispatch';
-const types=['medical','accident','fire','crime','police','heart_attack','stroke','burn','pediatric','trauma'];
+const types=['medical','accident','fire','crime','police','heart_attack','stroke','burn','pediatric','trauma','maternity'];
 export async function POST(request:NextRequest){
  try{
   // Do not create an SOS without the ability to authenticate its receipt.

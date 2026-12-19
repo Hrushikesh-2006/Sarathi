@@ -28,7 +28,7 @@ export default function HospitalLoginPage() {
     async function loadHospitals() {
       setLoadingHospitals(true);
       try {
-        const response = await fetch('/api/hospitals');
+        const response = await fetch('/api/hospitals?purpose=login');
         const data = await response.json();
         if (response.ok && data?.hospitals) {
           setHospitals(data.hospitals);

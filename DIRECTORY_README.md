@@ -1,6 +1,6 @@
 # SARATHI India directory integration
 
-Additive patch for Hrushikesh-2006/Sarathi (Next.js 14 / mongoose 8). No existing files are replaced. Integrated into the separate sarathi-india-directory staging branch; main is not modified. The repository contains compressed data plus import/ETL scripts, Next.js directory endpoint and page. It does not alter the active hospital, police, emergency trip, authentication or traffic models.
+Directory layer for Hrushikesh-2006/Sarathi (Next.js 14 / mongoose 8). Integrated into the separate sarathi-india-directory staging branch; main is not modified. The repository contains compressed data plus import/ETL scripts, Next.js directory endpoint and page. The directory layer remains isolated from verified dispatch institution collections; operational changes are documented in DEPLOYMENT.md.
 
 ## Sources, scope, cautions
 
@@ -28,7 +28,7 @@ Additive patch for Hrushikesh-2006/Sarathi (Next.js 14 / mongoose 8). No existin
    python scripts/directory/import_mongo.py --include-gov-mirrors --apply
    ```
    Unique key and 2dsphere indexes; batch upserts; no destructive deletion. A rerun updates matching IDs but does not remove old records; source refresh needs separate reviewed retirement workflow.
-5. Existing app: npm install, npm run dev, then visit /directory. Endpoint GET /api/directory?kind=hospital&source=osm&lat=17.4&lng=78.4&radiusKm=25&limit=30. Distances are straight-line, not road routing. A missing DB/collection yields 503 instead of fake results. No Google Maps key required for this directory alone. Traffic workflows untouched.
+5. Existing app: npm install, npm run dev, then visit /directory. Endpoint GET /api/directory?kind=hospital&source=osm&lat=17.4&lng=78.4&radiusKm=25&limit=30. Distances are straight-line, not road routing. A missing DB/collection yields 503 instead of fake results. No Google Maps key required for this directory alone. Directory lists do not authorize traffic workflows.
 
 ## Recollect and clean
 ```

@@ -16,7 +16,7 @@ export async function POST(request:NextRequest){
   driver.currentLocation={type:'Point',coordinates:[lng,lat]};await driver.save();
   const drop=trip.dropoffLocation;
   const route=validLocation(drop?.latitude,drop?.longitude)?await travelEstimate({lat,lng},{lat:drop.latitude,lng:drop.longitude}):null;
-  trip.estimatedTime=route?.eta; const msg=messages({tripId:String(trip._id),type:trip.emergencyType,priority:trip.priority||'unknown',vehicle:driver.vehicleNumber,vehicleType:driver.vehicleType,driver:driver.fullName,destination:trip.hospitalName||'Receiving facility',eta:route?.eta??null,lat,lng});
+  trip.estimatedTime=route?.eta;trip.etaUpdatedAt=route?new Date():undefined; const msg=messages({tripId:String(trip._id),type:trip.emergencyType,priority:trip.priority||'unknown',vehicle:driver.vehicleNumber,vehicleType:driver.vehicleType,driver:driver.fullName,destination:trip.hospitalName||'Receiving facility',eta:route?.eta??null,lat,lng});
   trip.hospitalAlertMessage=msg.hospital;trip.policeAlertMessage=trip.notifiedPoliceStationIds.length?msg.police:undefined;await trip.save();
   const stations=await PoliceStation.find({_id:{$in:trip.notifiedPoliceStationIds},dispatchEnabled:true}).select('name phone jurisdiction').lean();
   return NextResponse.json({success:true,hospital:{message:msg.hospital,name:trip.hospitalName},police:{stations:stations.map(s=>({id:String(s._id),name:s.name,phone:s.phone,jurisdiction:s.jurisdiction})),message:stations.length?msg.police:'No participating station selected.'},live:{etaMinutes:route?.eta??null},notice:'In-app request updated; not external delivery.'});

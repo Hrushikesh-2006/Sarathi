@@ -41,7 +41,7 @@ export default function PoliceLoginPage() {
     async function loadStations() {
       setLoadingStations(true);
       try {
-        const response = await fetch('/api/police');
+        const response = await fetch('/api/police?purpose=login');
         const data = await response.json();
         if (response.ok && data?.policeStations) {
           const normalizedStations: PoliceStationOption[] = data.policeStations.map((station: PoliceStationOption) => ({

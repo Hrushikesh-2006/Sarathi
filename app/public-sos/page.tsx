@@ -61,6 +61,7 @@ export default function PublicSosPage() {
   const { t } = useI18n();
   const { location, error: locationError, isLoading: locationLoading } = useLocation();
   const [phone, setPhone] = useState('');
+  const [concern,setConcern]=useState('medical');
   const [loading, setLoading] = useState(false);
   const [trackLoading, setTrackLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -173,7 +174,7 @@ export default function PublicSosPage() {
           phone: normalizedPhone,
           latitude: location.latitude,
           longitude: location.longitude,
-          emergencyType: 'medical',
+          emergencyType: concern,
         }),
       });
 
@@ -258,6 +259,7 @@ export default function PublicSosPage() {
               </div>
             </label>
 
+            <label className="block text-sm">Reported emergency<select className="w-full mt-2 p-3 border rounded-lg bg-slate-950" value={concern} onChange={e=>setConcern(e.target.value)}><option value="medical">General medical</option><option value="maternity">Maternity / labour pains</option><option value="heart_attack">Cardiac concern</option><option value="stroke">Stroke concern</option><option value="trauma">Trauma / accident</option><option value="burn">Burn injury</option><option value="pediatric">Pediatric emergency</option></select></label>
             <div className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-300 flex items-center gap-2">
               <MapPin className="h-4 w-4" />
               {locationLoading && 'Detecting live location...'}

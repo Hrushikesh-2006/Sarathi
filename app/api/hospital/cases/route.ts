@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
     const [users, drivers] = await Promise.all([
       User.find({ _id: { $in: userIds } }).select('fullName phone').lean(),
-      Driver.find({ _id: { $in: driverIds } }).select('fullName phone vehicleNumber currentLocation').lean(),
+      Driver.find({ _id: { $in: driverIds } }).select('fullName phone vehicleNumber vehicleType currentLocation').lean(),
     ]);
 
     const usersById = new Map(users.map((user) => [String(user._id), user]));
@@ -53,6 +53,7 @@ export async function GET(request: NextRequest) {
         status: trip.status,
         hospitalCaseStatus: trip.hospitalCaseStatus ?? 'pending',
         etaMinutes: trip.estimatedTime ?? null,
+        etaUpdatedAt: trip.etaUpdatedAt ?? null,
         createdAt: trip.createdAt,
         user: user
           ? {
@@ -65,6 +66,7 @@ export async function GET(request: NextRequest) {
               fullName: driver.fullName,
               phone: driver.phone,
               vehicleNumber: driver.vehicleNumber,
+              vehicleType: driver.vehicleType,
               mapUrl:
                 typeof driverLat === 'number' && typeof driverLng === 'number'
                   ? `https://www.google.com/maps?q=${driverLat},${driverLng}`
