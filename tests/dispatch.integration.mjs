@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createHmac} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 const dbName=process.env.MONGODB_DB_NAME;
 if(!dbName?.startsWith('sarathi_test_')||!process.env.MONGODB_URI)throw Error('Refusing to use a non-test DB');
@@ -17,6 +17,25 @@ const request=async(path,{method='GET',body,cookie,status=200}={})=>{
  const d=await r.json();assert.equal(r.status,status,path+' '+JSON.stringify(d));return {d,cookie:r.headers.get('set-cookie')?.split(';')[0]};
 };
 try{
+ // Exercise authorization start and reject an invalid callback without contacting Google.
+ if(process.env.GOOGLE_OAUTH_CLIENT_ID){
+  const start=await fetch(base+'/api/auth/google/start?role=driver',{redirect:'manual'});
+  assert.equal(start.status,307);
+  const dest=new URL(start.headers.get('location'));assert.equal(dest.hostname,'accounts.google.com');
+  assert.equal(dest.searchParams.get('code_challenge_method'),'S256');
+  assert.equal(dest.searchParams.get('scope'),'openid email profile');
+  assert.ok(start.headers.get('set-cookie').includes('HttpOnly'));
+  const invalid=await fetch(base+'/api/auth/google/callback?state=invalid&code=invalid',{redirect:'manual',headers:{cookie:start.headers.get('set-cookie').split(';')[0]}});
+  assert.equal(invalid.status,307);assert.match(invalid.headers.get('location'),/google_error=cancelled_or_invalid/);
+ }
+ // Simulate an already verified Google public identity in isolated DB; no real provider credentials.
+ const googleUser=oid(),sub='synthetic-google-subject';
+ await db.collection('users').insertOne({_id:googleUser,googleSub:sub,fullName:'TEST ONLY OAuth Crew',email:'oauth-fixture@example.invalid'});
+ const payload=Buffer.from(JSON.stringify({id:String(googleUser),role:'user',exp:Date.now()+600000})).toString('base64url');
+ const googleCookie='sarathi_session='+payload+'.'+createHmac('sha256',process.env.SARATHI_SESSION_SECRET).update(payload).digest('base64url');
+ const enrollment=await request('/api/auth/google/profile',{method:'POST',cookie:googleCookie,body:{phone:'0000000002',licenseNumber:'TESTOAUTH1',vehicleNumber:'TS00ZZ0002',vehicleType:'ALS'}});
+ const enrolled=await db.collection('drivers').findOne({googleSub:sub});assert.equal(enrolled.verified,false);assert.equal(enrolled.password,undefined);
+ const visible=(await request('/api/auth/session',{cookie:enrollment.cookie})).d;assert.equal(visible.role,'driver');assert.equal(visible.account.vehicleNumber,'TS00ZZ0002');assert.equal(visible.account.googleSub,undefined);
  await db.collection('hospitals').insertMany([hospital,otherHospital].map((_id,i)=>({_id,name:'TEST ONLY Receiving '+i,accessPasswordHash:hash,dispatchEnabled:true,address:'Test facility',latitude:17.400+i*.02,longitude:78.400,phone:'0000000000',specialties:['Obstetrics','Transplant Centre'],city:'TEST',type:'private',isEmergencyAvailable:false,bedsAvailable:0,totalBeds:0})));
  await db.collection('policestations').insertMany([station,otherStation].map((_id,i)=>({_id,name:'TEST ONLY Traffic '+i,accessPasswordHash:hash,dispatchEnabled:true,address:'Test station',latitude:17.401+i*.03,longitude:78.400,phone:'0000000000',city:'TEST',zone:'TEST',jurisdiction:'TEST',emergencyContact:'0000000000',isEmergencyAvailable:true})));
  await request('/api/auth/driver-register',{method:'POST',body:{fullName:'TEST ONLY Crew',email,phone:'0000000001',licenseNumber:'TESTONLY1',vehicleNumber:vehicle,vehicleType:'ALS',password:pass,confirmPassword:pass},status:201});
@@ -55,9 +74,21 @@ try{
  assert.equal((await request(pcPath,{cookie:pc})).d.alerts[0].acknowledged,true);
  assert.equal((await request('/api/hospital/capacity',{cookie:hc})).d.bedsAvailable,12);
  await request('/api/driver/trip-status',{method:'POST',body:{tripId:result.tripId,driverEmail:email,status:'completed'},cookie:dc});
+ // Closer hospital with no beds must not be selected.
+ await db.collection('hospitals').updateOne({_id:otherHospital},{$set:{latitude:17.3991,longitude:78.400}});
+ await request('/api/hospital/capacity',{method:'PATCH',body:{...availability,bedsAvailable:0},cookie:otherH});
  const maternity={...pickup,emergencyType:'maternity',priority:'urgent',hospitalId:String(hospital),confirmPickup:true};
+ const search={...pickup,emergencyType:'maternity',priority:'urgent'};
+ const ranked=(await request('/api/dispatch',{method:'POST',body:search,cookie:dc})).d;
+ assert.equal(ranked.recommendedId,String(hospital));assert.equal(ranked.candidates.length,1);
+ await request('/api/dispatch',{method:'POST',body:{...maternity,hospitalId:String(otherHospital)},cookie:dc,status:409});
+ await request('/api/hospital/capacity',{method:'PATCH',body:{...availability,bedsAvailable:3},cookie:otherH});
+ assert.equal((await request('/api/dispatch',{method:'POST',body:search,cookie:dc})).d.recommendedId,String(otherHospital));
+ // Stale bed count must be excluded even if it is positive.
+ await db.collection('hospitals').updateOne({_id:otherHospital},{$set:{bedCountUpdatedAt:new Date(Date.now()-31*60000)}});
+ assert.equal((await request('/api/dispatch',{method:'POST',body:search,cookie:dc})).d.recommendedId,String(hospital));
  const next=(await request('/api/dispatch',{method:'POST',body:maternity,cookie:dc})).d;
  assert.match(next.hospital.message,/Maternity/);assert.notEqual(next.tripId,result.tripId);
  assert.equal((await request(hcPath,{cookie:hc})).d.cases.find(x=>x.id===next.tripId).priority,'urgent');
- console.log('PASS real MongoDB + HTTP: registration, verified access, capacity authorization and validation, organ destination consent, both dashboards, privacy, acknowledgement, maternity, no invented ETA, no bed decrement.');
+ console.log('PASS real MongoDB + HTTP: Google profile onboarding, registration, verified access, capacity authorization and validation, organ destination consent, both dashboards, privacy, acknowledgement, maternity, nearest positive fresh beds, no invented ETA, no bed decrement.');
 }finally{await db.dropDatabase();await mongoose.disconnect();}

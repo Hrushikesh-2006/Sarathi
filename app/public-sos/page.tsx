@@ -62,6 +62,8 @@ export default function PublicSosPage() {
   const { location, error: locationError, isLoading: locationLoading } = useLocation();
   const [phone, setPhone] = useState('');
   const [concern,setConcern]=useState('medical');
+  const [canLinkGoogle,setCanLinkGoogle]=useState(false);
+  useEffect(()=>{fetch('/api/auth/session',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>setCanLinkGoogle(d?.role==='user')).catch(()=>{});},[]);
   const [loading, setLoading] = useState(false);
   const [trackLoading, setTrackLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -242,6 +244,7 @@ export default function PublicSosPage() {
             </div>
           </div>
 
+          {canLinkGoogle&&<a href="/api/auth/google/start?role=user&link=1" className="text-sm underline text-cyan-300 block mb-3">Link Google account</a>}
           <form onSubmit={handleSubmit} className="space-y-4">
             <label className="block">
               <span className="text-sm text-slate-300">{t('sos.phone')}</span>

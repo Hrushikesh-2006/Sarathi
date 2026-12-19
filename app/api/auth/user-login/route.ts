@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     const { email, password } = await req.json();
 
     // Validation
-    if (!email || !password) {
+    if (typeof email!=='string'||typeof password!=='string'||!email||!password) {
       return NextResponse.json(
         { error: 'Please provide email and password' },
         { status: 400 }
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Find user and include password for comparison
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email:email.trim().toLowerCase() }).select('+password');
 
     if (!user) {
       return NextResponse.json(

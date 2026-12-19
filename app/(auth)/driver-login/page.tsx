@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
 import { Eye, EyeOff, Lock, User, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -16,6 +16,7 @@ export default function DriverLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  useEffect(()=>{const code=new URLSearchParams(window.location.search).get('google_error');if(code)setError(code==='link_existing'?'Existing account: sign in with your password first, then link Google from your workspace.':'Google sign-in could not finish. Retry or use existing sign-in.');},[]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -91,6 +92,8 @@ export default function DriverLoginPage() {
             </div>
           )}
 
+          <a href="/api/auth/google/start?role=driver" className="flex items-center justify-center gap-3 rounded-xl bg-white text-slate-900 font-semibold px-4 py-3 mb-4 hover:bg-slate-100"><span className="font-black text-blue-600 text-xl" aria-hidden="true">G</span> Continue with Google</a>
+          <p className="text-center text-white/70 text-xs mb-4">Or sign in with existing credentials</p>
           <form onSubmit={handleLogin} className="space-y-5">
             {/* Email Field */}
             <div>

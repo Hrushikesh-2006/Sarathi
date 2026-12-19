@@ -40,6 +40,9 @@ jobs:
           MONGODB_DB_NAME: sarathi_test_ci
           TEST_BASE_URL: http://127.0.0.1:3100
           TEST_BROWSER: '1'
+          GOOGLE_OAUTH_CLIENT_ID: fixture-only-oauth-client
+          GOOGLE_OAUTH_CLIENT_SECRET: fixture-only-not-a-real-secret
+          SARATHI_APP_URL: http://127.0.0.1:3100
         run: |
           export SARATHI_SESSION_SECRET=$(openssl rand -hex 32)
           npm start -- --hostname 127.0.0.1 --port 3100 > /tmp/sarathi-server.log 2>&1 &

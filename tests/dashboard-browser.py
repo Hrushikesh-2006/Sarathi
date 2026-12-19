@@ -13,8 +13,8 @@ with sync_playwright() as p:
         page.get_by_placeholder('Institution password').fill(pw)
         page.locator('button[type=submit]').click()
         expect(page.get_by_role('heading',name=heading)).to_be_visible(timeout=60000)
-        expect(page.get_by_text('TS00ZZ0001',exact=False).first).to_be_visible(timeout=60000)
-        expect(page.get_by_text('critical',exact=False).first).to_be_visible(timeout=60000)
+        expect(page.locator('p:visible').filter(has_text='TS00ZZ0001').first).to_be_visible(timeout=60000)
+        expect(page.locator('p:visible, span:visible').filter(has_text='critical').first).to_be_visible(timeout=60000)
         expect(page.get_by_text('ETA: Unknown',exact=False).first).to_be_visible(timeout=60000)
         expect(page.get_by_role('button',name=alert).first).to_be_visible(timeout=60000)
         if role=='hospital':

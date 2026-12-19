@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
         user: user
           ? {
               fullName: user.fullName,
-              phone: user.phone,
+              phone: user.phone ?? trip.reporterPhone ?? null,
             }
           : trip.reporterPhone ? {fullName:'SOS caller',phone:trip.reporterPhone} : null,
         driver: driver

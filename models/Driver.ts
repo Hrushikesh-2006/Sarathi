@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 
 export interface IDriver extends Document {
   fullName: string;
+  googleSub?: string;
   email: string;
   phone: string;
   licenseNumber: string;
@@ -24,6 +25,7 @@ export interface IDriver extends Document {
 
 const DriverSchema: Schema<IDriver> = new Schema(
   {
+    googleSub: {type:String,unique:true,sparse:true,select:false},
     fullName: {
       type: String,
       required: [true, 'Please provide a full name'],
@@ -59,7 +61,7 @@ const DriverSchema: Schema<IDriver> = new Schema(
     verified: { type: Boolean, default: false },
     password: {
       type: String,
-      required: [true, 'Please provide a password'],
+      required: function(this:IDriver){return !this.googleSub;},
       minlength: 6,
       select: false, // Do not return password by default
     },

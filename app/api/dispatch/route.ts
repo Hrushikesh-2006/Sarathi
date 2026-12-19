@@ -5,7 +5,7 @@ import Driver from '@/models/Driver';
 import Hospital from '@/models/Hospital';
 import PoliceStation from '@/models/PoliceStation';
 import EmergencyTrip from '@/models/EmergencyTrip';
-import { EMERGENCIES,PRIORITIES,validLocation,km,specialtyMatches,messages,travelEstimate,effectivePriority } from '@/lib/dispatch';
+import { EMERGENCIES,PRIORITIES,validLocation,km,specialtyMatches,messages,travelEstimate,effectivePriority,rankFacilities,freshTimestamp } from '@/lib/dispatch';
 const active=['assigned','accepted','in-progress'];
 function fail(error:string,status=400){return NextResponse.json({error},{status});}
 export async function POST(req:NextRequest){
@@ -17,9 +17,9 @@ export async function POST(req:NextRequest){
   const current=await EmergencyTrip.findOne({driverId:actor.id,status:{$in:active}}).sort({createdAt:-1});
   if(current?.patientPickedUpAt && current.alertsQueuedAt && (current.emergencyType!==kind||current.priority!==priority))return fail('Active dispatch already exists. Coordinate changes with receiving facility.',409);
   const hospitals=await Hospital.find({dispatchEnabled:true,isEmergencyAvailable:true,capacityUpdatedAt:{$gte:new Date(Date.now()-30*60*1000)}}).lean();
-  const candidates=hospitals.filter(h=>validLocation(h.latitude,h.longitude)&&specialtyMatches(kind,h.specialties||[])).map(h=>({h,d:km(lat,lng,h.latitude,h.longitude)})).filter(x=>x.d<=100).sort((a,b)=>a.d-b.d);
-  if(!b.hospitalId)return NextResponse.json({candidates:candidates.slice(0,10).map(({h,d})=>({id:String(h._id),name:h.name,address:h.address,distanceKm:Math.round(d*10)/10,phone:h.phone,bedsAvailable:h.bedCountUpdatedAt&&Date.now()-new Date(h.bedCountUpdatedAt).getTime()<1800000?h.bedsAvailable:null,bedCountUpdatedAt:h.bedCountUpdatedAt??null})),notice:kind==='organ_transport'?'Only select the receiving transplant centre designated by the authorized transplant coordinator. Not an automatic nearest-hospital allocation.':'Straight-line suggestions only. Crew must confirm suitability; contact emergency control if no match.'});
-  const chosen=candidates.find(x=>String(x.h._id)===b.hospitalId);if(!chosen)return fail('Selected facility is not a currently participating specialty match. Call emergency control.',409);
+  const candidates=rankFacilities(hospitals,kind,lat,lng);
+  if(!b.hospitalId)return NextResponse.json({candidates:candidates.slice(0,10).map(({h,d})=>({id:String(h._id),name:h.name,address:h.address,distanceKm:Math.round(d*10)/10,phone:h.phone,bedsAvailable:freshTimestamp(h.bedCountUpdatedAt)?h.bedsAvailable:null,bedCountUpdatedAt:h.bedCountUpdatedAt??null})),recommendedId:kind==='organ_transport'?null:candidates[0]?String(candidates[0].h._id):null,notice:kind==='organ_transport'?'Only select the receiving transplant centre designated by the authorized transplant coordinator. Not an automatic nearest-hospital allocation.':'Nearest eligible hospital first by Haversine distance, with a fresh positive hospital-reported bed count. Confirm specialty and receiving readiness; this is not a bed reservation or road ETA.'});
+  const chosen=candidates.find(x=>String(x.h._id)===b.hospitalId);if(!chosen)return fail('Selected facility no longer meets specialty, receiving availability or fresh positive bed-count requirements. Refresh suggestions or contact emergency control.',409);
   if(kind==='organ_transport'&&b.organDestinationConfirmed!==true)return fail('Confirm the designated transplant receiving centre with the authorized coordinator.');
   if(b.confirmPickup!==true)return fail('Confirm patient pickup and receiving facility selection.');
   const h=chosen.h;const stations=await PoliceStation.find({dispatchEnabled:true,isEmergencyAvailable:true}).lean();

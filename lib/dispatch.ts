@@ -22,3 +22,13 @@ export async function travelEstimate(origin:{lat:number;lng:number},destination:
   return Number.isFinite(seconds)&&seconds>0&&Number.isFinite(route?.distanceMeters)?{eta:Math.ceil(seconds/60),distanceKm:route.distanceMeters/1000}:null;
  }catch{return null;}
 }
+
+// Haversine is the straight-line distance; never treat it as road distance or ETA.
+export type ReceivingFacility={latitude:number;longitude:number;specialties?:string[];dispatchEnabled?:boolean;isEmergencyAvailable?:boolean;capacityUpdatedAt?:Date|string|null;bedCountUpdatedAt?:Date|string|null;bedsAvailable?:number;totalBeds?:number};
+export function freshTimestamp(value:Date|string|null|undefined,now=Date.now()){
+ const t=value?new Date(value).getTime():NaN;return Number.isFinite(t)&&t<=now&&now-t<=30*60*1000;
+}
+export function rankFacilities<T extends ReceivingFacility>(facilities:T[],kind:string,lat:number,lng:number,now=Date.now()){
+ if(!validLocation(lat,lng))return [];
+ return facilities.filter(h=>h.dispatchEnabled===true&&h.isEmergencyAvailable===true&&freshTimestamp(h.capacityUpdatedAt,now)&&validLocation(h.latitude,h.longitude)&&specialtyMatches(kind,h.specialties||[])&&(kind==='organ_transport'||(freshTimestamp(h.bedCountUpdatedAt,now)&&validCapacity(h.totalBeds,h.bedsAvailable)&&(h.bedsAvailable??0)>0))).map(h=>({h,d:km(lat,lng,h.latitude,h.longitude)})).filter(x=>x.d<=100).sort((a,b)=>a.d-b.d);
+}
