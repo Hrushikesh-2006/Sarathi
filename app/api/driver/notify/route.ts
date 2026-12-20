@@ -14,11 +14,17 @@ export async function POST(request:NextRequest){
   const trip=await EmergencyTrip.findOne({_id:b.tripId,driverId:actor.id,status:'in-progress',alertsQueuedAt:{$exists:true}});
   if(!driver||!trip)return NextResponse.json({error:'First confirm pickup and receiving facility in Dispatch.'},{status:409});
   driver.currentLocation={type:'Point',coordinates:[lng,lat]};await driver.save();
+  const now=new Date();
+  const claim=await EmergencyTrip.findOneAndUpdate({_id:trip._id,status:'in-progress',$or:[{etaAttemptedAt:{$exists:false}},{etaAttemptedAt:{$lte:new Date(now.getTime()-45000)}}]},{$set:{etaAttemptedAt:now}},{new:true});
   const drop=trip.dropoffLocation;
-  const route=validLocation(drop?.latitude,drop?.longitude)?await travelEstimate({lat,lng},{lat:drop.latitude,lng:drop.longitude}):null;
-  trip.pickupDriverLocation={latitude:lat,longitude:lng,updatedAt:new Date()};trip.estimatedTime=route?.eta;trip.etaUpdatedAt=route?new Date():undefined; const msg=messages({tripId:String(trip._id),type:trip.emergencyType,priority:trip.priority||'unknown',vehicle:driver.vehicleNumber,vehicleType:driver.vehicleType,driver:driver.fullName,destination:trip.hospitalName||'Receiving facility',eta:route?.eta??null,lat,lng});
+  if(claim){
+   const route=validLocation(drop?.latitude,drop?.longitude)?await travelEstimate({lat,lng},{lat:drop.latitude,lng:drop.longitude}):null;
+   trip.estimatedTime=route?.eta;trip.etaUpdatedAt=route?new Date():undefined;trip.distance=route?.distanceKm;
+  }
+  const eta=trip.etaUpdatedAt&&Date.now()-trip.etaUpdatedAt.getTime()<=120000?trip.estimatedTime??null:null;
+  trip.pickupDriverLocation={latitude:lat,longitude:lng,updatedAt:now}; const msg=messages({tripId:String(trip._id),type:trip.emergencyType,priority:trip.priority||'unknown',vehicle:driver.vehicleNumber,vehicleType:driver.vehicleType,driver:driver.fullName,destination:trip.hospitalName||'Receiving facility',eta,lat,lng});
   trip.hospitalAlertMessage=msg.hospital;trip.policeAlertMessage=trip.notifiedPoliceStationIds.length?msg.police:undefined;await trip.save();
   const stations=await PoliceStation.find({_id:{$in:trip.notifiedPoliceStationIds},dispatchEnabled:true}).select('name phone jurisdiction').lean();
-  return NextResponse.json({success:true,hospital:{message:msg.hospital,name:trip.hospitalName},police:{stations:stations.map(s=>({id:String(s._id),name:s.name,phone:s.phone,jurisdiction:s.jurisdiction})),message:stations.length?msg.police:'No participating station selected.'},live:{etaMinutes:route?.eta??null},notice:'In-app request updated; not external delivery.'});
+  return NextResponse.json({success:true,hospital:{message:msg.hospital,name:trip.hospitalName},police:{stations:stations.map(s=>({id:String(s._id),name:s.name,phone:s.phone,jurisdiction:s.jurisdiction})),message:stations.length?msg.police:'No participating station selected.'},live:{etaMinutes:eta},notice:'In-app request updated; not external delivery.'});
  }catch{return NextResponse.json({error:'Update unavailable.'},{status:503});}
 }

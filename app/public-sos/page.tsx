@@ -1,5 +1,6 @@
 'use client';
 import GoogleSignIn from '@/components/shared/GoogleSignIn';
+import {MapComponent} from '@/components/map/MapComponent';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, BellRing, Loader2, MapPin, Phone } from 'lucide-react';
@@ -54,6 +55,9 @@ type TrackResponse = {
     vehicleNumber: string;
     currentLocation?: {
       mapUrl: string;
+      latitude: number;
+      longitude: number;
+      updatedAt: string;
     } | null;
   } | null;
 };
@@ -380,6 +384,7 @@ export default function PublicSosPage() {
                     Open Hospital Location
                   </a>
                 )}
+                {trackResult.driver?.currentLocation && <MapComponent center={{lat:trackResult.driver.currentLocation.latitude,lng:trackResult.driver.currentLocation.longitude}} updatedAt={trackResult.driver.currentLocation.updatedAt} />}
                 {trackResult.driver?.currentLocation?.mapUrl && (
                   <a
                     href={trackResult.driver.currentLocation.mapUrl}

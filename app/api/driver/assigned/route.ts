@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     const driverLng = driver.currentLocation?.coordinates?.[0];
     const driverLat = driver.currentLocation?.coordinates?.[1];
 
-    const estimatedTime=trip.estimatedTime??null;
+    const estimatedTime=trip.etaUpdatedAt&&Date.now()-new Date(trip.etaUpdatedAt).getTime()<120000?trip.estimatedTime??null:null;
     return NextResponse.json({
       success: true,
       trip: {

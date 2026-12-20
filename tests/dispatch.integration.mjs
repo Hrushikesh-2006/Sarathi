@@ -9,6 +9,7 @@ import {importLocalDirectory} from '../scripts/directory/import-local.mjs';
 const dbName=process.env.MONGODB_DB_NAME;
 if(!dbName?.startsWith('sarathi_test_')||!process.env.MONGODB_URI)throw Error('Refusing to use a non-test DB');
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3100';
+const googleFixture=process.env.TEST_GOOGLE_FIXTURE==='1', expectedEta=googleFixture?7:null;
 const pass=randomBytes(16).toString('hex'),hash=await bcrypt.hash(pass,10);
 await mongoose.connect(process.env.MONGODB_URI,{dbName});
 const db=mongoose.connection.db, oid=()=>new mongoose.Types.ObjectId();
@@ -40,11 +41,33 @@ try{
   const invalid=await fetch(base+'/api/auth/google/callback?state=invalid&code=invalid',{redirect:'manual',headers:{cookie:start.headers.get('set-cookie').split(';')[0]}});
   assert.equal(invalid.status,307);assert.match(invalid.headers.get('location'),/google_error=cancelled_or_invalid/);
  }
- // Simulate an already verified Google public identity in isolated DB; no real provider credentials.
- const googleUser=oid(),sub='synthetic-google-subject';
- await db.collection('users').insertOne({_id:googleUser,googleSub:sub,fullName:'TEST ONLY OAuth Crew',email:'oauth-fixture@example.invalid'});
- const payload=Buffer.from(JSON.stringify({id:String(googleUser),role:'user',exp:Date.now()+600000})).toString('base64url');
- const googleCookie='sarathi_session='+payload+'.'+createHmac('sha256',process.env.SARATHI_SESSION_SECRET).update(payload).digest('base64url');
+ // Exercise the actual OAuth callback with isolated provider responses, or seed the no-provider scenario.
+ const sub=googleFixture?'synthetic-google-driver':'synthetic-google-subject';
+ let googleCookie;
+ if(googleFixture){
+  const signIn=async(role,identity,expected)=>{
+   const start=await fetch(base+'/api/auth/google/start?role='+role,{redirect:'manual'});
+   const url=new URL(start.headers.get('location'));
+   const q=new URLSearchParams({state:url.searchParams.get('state'),code:identity+'.'+url.searchParams.get('code_challenge')});
+   const callback=await fetch(base+'/api/auth/google/callback?'+q,{redirect:'manual',headers:{cookie:start.headers.get('set-cookie').split(';')[0]}});
+   assert.equal(callback.status,307);assert.match(callback.headers.get('location'),expected);
+   return callback.headers.getSetCookie().find(c=>c.startsWith('sarathi_session='))?.split(';')[0];
+  };
+  assert.equal(await signIn('user','rejected',/google_error=unavailable/),undefined);
+  assert.equal(await signIn('user','unverified',/google_error=unverified_email/),undefined);
+  const userCookie=await signIn('user','user',/auth\/google\/complete/);
+  const userSession=(await request('/api/auth/session',{cookie:userCookie})).d;
+  assert.equal(userSession.role,'user');
+  assert.equal(userSession.account.email,'user-google@example.invalid');
+  googleCookie=await signIn('driver','driver',/driver-google-profile/);
+  assert.equal((await request('/api/auth/session',{cookie:googleCookie})).d.role,'user');
+  console.log('PASS actual OAuth callback HTTP: PKCE exchange, identity, user session, driver onboarding, denied token and unverified email (mock Google provider).');
+ }else{
+  const googleUser=oid();
+  await db.collection('users').insertOne({_id:googleUser,googleSub:sub,fullName:'TEST ONLY OAuth Crew',email:'oauth-fixture@example.invalid'});
+  const payload=Buffer.from(JSON.stringify({id:String(googleUser),role:'user',exp:Date.now()+600000})).toString('base64url');
+  googleCookie='sarathi_session='+payload+'.'+createHmac('sha256',process.env.SARATHI_SESSION_SECRET).update(payload).digest('base64url');
+ }
  const enrollment=await request('/api/auth/google/profile',{method:'POST',cookie:googleCookie,body:{phone:'0000000002',licenseNumber:'TESTOAUTH1',vehicleNumber:'TS00ZZ0002',vehicleType:'ALS'}});
  const enrolled=await db.collection('drivers').findOne({googleSub:sub});assert.equal(enrolled.verified,false);assert.equal(enrolled.password,undefined);
  const visible=(await request('/api/auth/session',{cookie:enrollment.cookie})).d;assert.equal(visible.role,'driver');assert.equal(visible.account.vehicleNumber,'TS00ZZ0002');assert.equal(visible.account.googleSub,undefined);
@@ -113,7 +136,7 @@ try{
  assert.equal(candidates.d.candidates[0].id,String(hospital));
  await request('/api/dispatch',{method:'POST',body:{...pickup,hospitalId:String(hospital),confirmPickup:true},cookie:dc,status:400});
  const result=(await request('/api/dispatch',{method:'POST',body:{...pickup,hospitalId:String(hospital),confirmPickup:true,organDestinationConfirmed:true},cookie:dc})).d;
- assert.equal(result.etaMinutes,null);assert.match(result.hospital.message,/CRITICAL/);assert.match(result.traffic.message,/CRITICAL/);
+ assert.equal(result.etaMinutes,expectedEta);assert.match(result.hospital.message,/CRITICAL/);assert.match(result.traffic.message,/CRITICAL/);
  const hcPath='/api/hospital/cases?hospitalId='+hospital,pcPath='/api/police/alerts?stationId='+station;
  const cases=(await request(hcPath,{cookie:hc})).d.cases;
  const alerts=(await request(pcPath,{cookie:pc})).d.alerts;
@@ -122,10 +145,11 @@ try{
  assert.match(cases[0].driver.mapUrl,/17.399,78.4/);
  await db.collection('emergencytrips').updateOne({_id:new mongoose.Types.ObjectId(result.tripId)},{$set:{'pickupDriverLocation.updatedAt':new Date(Date.now()-3*60000)}});
  assert.equal((await request(hcPath,{cookie:hc})).d.cases[0].driver.mapUrl,null);
+ assert.equal((await request(pcPath,{cookie:pc})).d.alerts[0].driver.liveMapUrl,null);
  await request('/api/driver/notify',{method:'POST',body:{tripId:result.tripId,location:{latitude:17.4,longitude:78.4}},cookie:dc});
  assert.match((await request(hcPath,{cookie:hc})).d.cases[0].driver.mapUrl,/17.4,78.4/);
  assert.equal(cases[0].driver.vehicleNumber,vehicle);assert.equal(alerts[0].driver.vehicleNumber,vehicle);
- assert.equal(alerts[0].etaMinutes,null);assert.equal(cases[0].etaMinutes,null);
+ assert.equal(alerts[0].etaMinutes,expectedEta);assert.equal(cases[0].etaMinutes,expectedEta);
  assert.equal(alerts[0].user,null);assert.doesNotMatch(alerts[0].policeAlertMessage,/organ transport|TEST ONLY Crew/i);
  assert.equal((await request('/api/hospital/cases?hospitalId='+otherHospital,{cookie:otherH})).d.cases.length,0);
  assert.equal((await request('/api/police/alerts?stationId='+otherStation,{cookie:otherP})).d.alerts.length,0);
@@ -184,9 +208,9 @@ try{
  await request('/api/driver/offers',{method:'POST',body:{tripId:id,action:'decline'},cookie:dc});
  assert.equal((await request('/api/driver/offers',{cookie:ec})).d.offer.id,id);
  const accepted=(await request('/api/driver/offers',{method:'POST',body:{tripId:id,action:'accept'},cookie:ec})).d;
- assert.match(accepted.pickupNavigationUrl,/destination=17.3991,78.4/);assert.equal(accepted.pickupEtaMinutes,null);
+ assert.match(accepted.pickupNavigationUrl,/destination=17.3991,78.4/);assert.equal(accepted.pickupEtaMinutes,expectedEta);
  const tracking=(await request('/api/emergency/track?tripId='+id,{cookie:guest})).d;
- assert.equal(tracking.trip.stage,'en_route_pickup');assert.equal(tracking.driver.vehicleNumber,'TS00ZZ0002');assert.equal(tracking.trip.estimatedTime,null);
+ assert.equal(tracking.trip.stage,'en_route_pickup');assert.equal(tracking.driver.vehicleNumber,'TS00ZZ0002');assert.equal(tracking.trip.estimatedTime,expectedEta);
  await request('/api/emergency/track?tripId='+id,{cookie:googleCookie,status:404});
  await request('/api/driver/pickup-location',{method:'POST',body:{tripId:id,latitude:17.405,longitude:78.400},cookie:ec});
  assert.match((await request('/api/emergency/track?tripId='+id,{cookie:guest})).d.driver.currentLocation.mapUrl,/17.405,78.4/);
@@ -196,7 +220,22 @@ try{
  // Confirm pickup and receiving facility using the same trip, not a second case.
  const dispatched=(await request('/api/dispatch',{method:'POST',body:{...maternity,latitude:17.3991},cookie:ec})).d;
  assert.equal(dispatched.tripId,id);
- assert.equal((await request('/api/emergency/track?tripId='+id,{cookie:guest})).d.trip.stage,'en_route_hospital');
+ const hospitalTracking=(await request('/api/emergency/track?tripId='+id,{cookie:guest})).d;
+ assert.equal(hospitalTracking.trip.stage,'en_route_hospital');
+ assert.equal(hospitalTracking.trip.estimatedTime,expectedEta);
+ assert.equal((await request(hcPath,{cookie:hc})).d.cases.find(x=>x.id===id).etaMinutes,expectedEta);
+ assert.equal((await request(pcPath,{cookie:pc})).d.alerts.find(x=>x.id===id).etaMinutes,expectedEta);
+ const dispatchId=new mongoose.Types.ObjectId(id);
+ await db.collection('emergencytrips').updateOne({_id:dispatchId},{$set:{etaUpdatedAt:new Date(Date.now()-121000),etaAttemptedAt:new Date(Date.now()-46000)}});
+ assert.equal((await request('/api/emergency/track?tripId='+id,{cookie:guest})).d.trip.estimatedTime,null);
+ assert.equal((await request(hcPath,{cookie:hc})).d.cases.find(x=>x.id===id).etaMinutes,null);
+ assert.equal((await request(pcPath,{cookie:pc})).d.alerts.find(x=>x.id===id).etaMinutes,null);
+ const updated=await request('/api/driver/notify',{method:'POST',body:{tripId:id,location:{latitude:17.405,longitude:78.4}},cookie:ec});
+ assert.equal(updated.d.live.etaMinutes,expectedEta);
+ assert.equal((await request('/api/emergency/track?tripId='+id,{cookie:guest})).d.trip.estimatedTime,expectedEta);
+ assert.equal((await request('/api/driver/assigned?email=oauth-fixture%40example.invalid',{cookie:ec})).d.trip.estimatedTime,expectedEta);
+ 
+ if(googleFixture)console.log('PASS mock Routes API ETA propagated to patient pickup, hospital, police and driver dispatch; synthetic route only.');
  // Expired offers are reassigned without exposing the patient's information to an unrelated crew.
  await request('/api/driver/trip-status',{method:'POST',body:{tripId:id,driverEmail:'oauth-fixture@example.invalid',status:'completed'},cookie:ec});
  await request('/api/driver/presence',{method:'POST',body:{available:true,latitude:17.399,longitude:78.4},cookie:dc});

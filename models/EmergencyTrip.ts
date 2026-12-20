@@ -73,6 +73,7 @@ const EmergencyTripSchema = new mongoose.Schema(
     },
     estimatedTime: Number,
     etaUpdatedAt: Date,
+    etaAttemptedAt: Date,
     organDestinationConfirmed: Boolean,
     dispatchKey: String,
     actualTime: Number,

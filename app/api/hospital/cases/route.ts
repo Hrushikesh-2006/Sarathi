@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
         hospitalAlertMessage: trip.hospitalAlertMessage,
         status: trip.status,
         hospitalCaseStatus: trip.hospitalCaseStatus ?? 'pending',
-        etaMinutes: trip.estimatedTime ?? null,
+        etaMinutes: trip.etaUpdatedAt && Date.now()-new Date(trip.etaUpdatedAt).getTime()<120000 ? trip.estimatedTime ?? null : null,
         etaUpdatedAt: trip.etaUpdatedAt ?? null,
         createdAt: trip.createdAt,
         completedAt: trip.completedAt ?? null,

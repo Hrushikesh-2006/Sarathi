@@ -38,3 +38,11 @@ See [QUICKSTART.md](QUICKSTART.md), [DEPLOYMENT.md](DEPLOYMENT.md) and
 hospital availability, blood stocks or police participation. Production requires
 verified partners, deployment secrets, provider testing, durable background
 dispatch and push delivery, and safety/privacy review. Call 112 in a real emergency.
+
+### Live Google integration check
+
+Keep credentials in the ignored `.env.local` file or deployment secret store. Use distinct, restricted browser and server Maps keys; the browser Maps JavaScript key is necessarily visible to the browser. Never include an OAuth client secret in client-side code. In Google Cloud, enable Maps JavaScript API and Routes API and configure billing and restrictions. For a Web application OAuth client, set the authorized JavaScript origin to `http://localhost:3000` and the authorized redirect URI to `http://localhost:3000/api/auth/google/callback`. Add the Google account to OAuth test users if the consent screen is in Testing mode.
+
+Run `npm run google:check` to perform one real traffic-aware route request using non-patient public test coordinates (may incur billing). Run `npm run dev` and open the public or driver sign-in to complete Google consent. Driver registration still requires profile completion and manual verification; hospitals and traffic desks use provisioned institutional access.
+
+The `TEST_GOOGLE_FIXTURE` CI test exercises the real HTTP callback, PKCE, onboarding and pickup/hospital ETA propagation with a synthetic Google response in an isolated database; it does not verify external Google billing, credentials, consent or map imagery. Patient tracking shows fresh reported ambulance GPS only and opens Google Maps on request. Keep the driver dashboard visible and GPS enabled during transport. Background location delivery is not guaranteed; police acknowledgement is not actual road clearance.

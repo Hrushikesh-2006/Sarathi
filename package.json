@@ -9,7 +9,8 @@
     "lint": "eslint",
     "demo": "node scripts/local-dev.mjs --demo",
     "directory:check": "node scripts/directory/import-local.mjs",
-    "directory:import": "node scripts/directory/import-local.mjs --apply --include-gov-mirrors"
+    "directory:import": "node scripts/directory/import-local.mjs --apply --include-gov-mirrors",
+    "google:check": "node scripts/google-check.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

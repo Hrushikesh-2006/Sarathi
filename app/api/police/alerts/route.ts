@@ -33,8 +33,9 @@ export async function GET(request: NextRequest) {
     const driversById=new Map(drivers.map(d=>[String(d._id),d]));
     const alerts = trips.map((trip) => {
       const driver = driversById.get(String(trip.driverId));
-      const driverLat = driver?.currentLocation?.coordinates?.[1];
-      const driverLng = driver?.currentLocation?.coordinates?.[0];
+      const driverLat = trip.pickupDriverLocation?.latitude;
+      const driverLng = trip.pickupDriverLocation?.longitude;
+      const locationAt=trip.pickupDriverLocation?.updatedAt;
 
       return {
         id: String(trip._id),
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
         emergencyType: "Emergency vehicle",
         priority: trip.priority,
         acknowledged: (trip.trafficAcks??[]).includes(actor.id),
-        etaMinutes: trip.estimatedTime ?? null,
+        etaMinutes: trip.etaUpdatedAt && Date.now()-new Date(trip.etaUpdatedAt).getTime()<120000 ? trip.estimatedTime ?? null : null,
         etaUpdatedAt: trip.etaUpdatedAt ?? null,
         policeAlertMessage: trip.alertsQueuedAt ? trip.policeAlertMessage ?? null : null,
         policeAlertMeta: null,
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
               vehicleNumber: driver.vehicleNumber,
               vehicleType: driver.vehicleType,
               liveMapUrl:
-                typeof driverLat === 'number' && typeof driverLng === 'number'
+                trip.status==='in-progress' && locationAt && Date.now()-new Date(locationAt).getTime()<120000 && typeof driverLat === 'number' && typeof driverLng === 'number'
                   ? `https://www.google.com/maps?q=${driverLat},${driverLng}`
                   : null,
             }

@@ -30,7 +30,7 @@ export async function POST(req:NextRequest){
   if(current?.alertsQueuedAt && String(current.hospitalId)!==String(h._id))return fail('Receiving facility already requested. Contact dispatch before changing destination.',409);
   trip.dispatchKey=actor.id;trip.emergencyType=kind;trip.priority=priority;trip.status='in-progress';trip.patientPickedUpAt=trip.patientPickedUpAt??new Date();trip.pickupDriverLocation={latitude:lat,longitude:lng,updatedAt:new Date()};
   trip.hospitalId=String(h._id);trip.hospitalName=h.name;trip.dropoffLocation={latitude:h.latitude,longitude:h.longitude,address:h.address};
-  trip.estimatedTime=route?.eta;trip.etaUpdatedAt=route?new Date():undefined;trip.organDestinationConfirmed=kind==='organ_transport'?true:undefined;trip.distance=route?.distanceKm;
+  trip.estimatedTime=route?.eta;trip.etaUpdatedAt=route?new Date():undefined;trip.etaAttemptedAt=new Date();trip.organDestinationConfirmed=kind==='organ_transport'?true:undefined;trip.distance=route?.distanceKm;
   trip.policeStationId=station?String(station._id):undefined;trip.policeStationName=station?.name;
   trip.notifiedPoliceStationIds=station?[String(station._id)]:[];
   const msg=messages({tripId:String(trip._id),type:kind,priority,vehicle:driver.vehicleNumber,vehicleType:driver.vehicleType||'Other',driver:driver.fullName,destination:h.name,eta:route?.eta??null,lat,lng});
