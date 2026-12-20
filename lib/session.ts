@@ -5,17 +5,18 @@ type Session = { id: string; role: Role; exp: number };
 const COOKIE='sarathi_session';
 function key() { const k=process.env.SARATHI_SESSION_SECRET; if(!k || k.length<32) throw new Error('Session service not configured'); return k; }
 function sign(p:string) { return createHmac('sha256',key()).update(p).digest('base64url'); }
+export function sameOrigin(request:NextRequest):boolean {
+ try {
+  if(['GET','HEAD','OPTIONS'].includes(request.method))return true;
+  if(request.headers.get('sec-fetch-site')==='cross-site')return false;
+  const origin=request.headers.get('origin');if(!origin)return true;
+  const from=new URL(origin),host=request.headers.get('host')||request.nextUrl.host;
+  return ['http:','https:'].includes(from.protocol)&&from.host.toLowerCase()===host.toLowerCase();
+ }catch{return false;}
+}
 export function session(request:NextRequest,role?:Role):Session|null {
   try {
-    const origin=request.headers.get('origin');
-    if(origin && !['GET','HEAD','OPTIONS'].includes(request.method)) {
-      const from=new URL(origin);
-      // Next may normalize nextUrl.host to localhost while the browser used 127.0.0.1.
-      // Compare the actual HTTP Host (not an arbitrary forwarded-host header).
-      const host=request.headers.get('host') || request.nextUrl.host;
-      if(!['http:','https:'].includes(from.protocol)||from.host.toLowerCase()!==host.toLowerCase())return null;
-      if(request.headers.get('sec-fetch-site')==='cross-site')return null;
-    }
+    if(!sameOrigin(request))return null;
     const token=request.cookies.get(COOKIE)?.value;
     if(!token) return null;
     const [p,s,extra]=token.split('.');

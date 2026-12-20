@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/local-dev.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "demo": "node scripts/local-dev.mjs --demo"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -30,6 +31,7 @@
     "@types/react-dom": "^18",
     "eslint": "^8.0.0",
     "eslint-config-next": "14.2.35",
+    "mongodb-memory-server-core": "^10.4.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

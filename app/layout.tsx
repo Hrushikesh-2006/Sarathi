@@ -38,6 +38,7 @@ export default function RootLayout({
         <LanguageProvider>
           <div className="relative z-10">
             <Navbar />
+            {process.env.NEXT_PUBLIC_SARATHI_DEMO==='1'&&<div role="status" className="bg-amber-100 text-amber-950 px-4 py-2 text-center font-semibold text-sm">LOCAL DEMO ONLY — synthetic accounts and facilities. No real emergency dispatch.</div>}
             {children}
             <InstallAppButton />
           </div>

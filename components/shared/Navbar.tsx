@@ -116,7 +116,7 @@ export const Navbar = () => {
         </div>
 
         {mobileMenuOpen && (
-          <div id="mobile-nav" onClick={e=>{if((e.target as HTMLElement).closest("a"))setMobileMenuOpen(false)}} className="xl:hidden max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain pb-4 border-t border-white/10 animate-slide-down">
+          <div id="mobile-nav" onClick={e=>{if((e.target as HTMLElement).closest("a"))setMobileMenuOpen(false)}} className="xl:hidden absolute right-2 sm:right-4 top-full w-[calc(100%_-_1rem)] sm:w-[400px] max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain p-2 border border-white/15 rounded-xl shadow-2xl bg-gray-950 animate-slide-down">
             <div className="px-6 py-3">
               <label className="text-xs text-gray-400">{t('lang.label')}</label>
               <select
@@ -136,30 +136,9 @@ export const Navbar = () => {
             <Link href="/public-sos" className="block px-6 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg font-semibold transition">{t('nav.emergency')}</Link>
             <Link href="/hospital-login" className="block px-6 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg font-semibold transition">{t('nav.hospital')}</Link>
             <Link href="/police-login" className="block px-6 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg font-semibold transition">{t('nav.police')}</Link>
-            <div className="px-6 py-3 space-y-2 border-t border-white/10 mt-3 pt-3">
-              {user ? (
-                <>
-                  <div className="px-6 py-3 bg-white/10 rounded-lg border border-white/20">
-                    <span className="text-xs text-gray-400">{t('nav.loggedIn')}</span>
-                    <p className="text-white font-semibold break-words">{user.fullName}</p>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="w-full px-6 py-3 bg-red-600 hover:bg-red-700 rounded-lg font-bold text-white transition flex items-center justify-center gap-2"
-                  >
-                    <LogOut size={18} />
-                    {t('nav.logout')}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link href="/driver-login" className="block px-6 py-3 bg-orange-600 hover:bg-orange-700 rounded-lg font-bold text-center text-white transition">{t('nav.driverLogin')}</Link>
-                  <Link href="/public-sos" className="block px-6 py-3 bg-red-600 hover:bg-red-700 rounded-lg font-bold text-center text-white transition">{t('nav.sos')}</Link>
-                  <Link href="/hospital-login" className="block px-6 py-3 bg-emerald-600 hover:bg-emerald-700 rounded-lg font-bold text-center text-white transition">{t('nav.hospitalLogin')}</Link>
-                  <Link href="/police-login" className="block px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-bold text-center text-white transition">{t('nav.policeLogin')}</Link>
-                </>
-              )}
-            </div>
+            <Link href="/public-login" className="block px-4 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg font-semibold">Public sign in</Link>
+            <Link href="/directory" className="block px-4 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg font-semibold">Emergency directory</Link>
+            {user&&<div className="px-4 py-3 border-t border-white/10"><p className="text-sm text-gray-300 break-words mb-2">{user.fullName}</p><button onClick={handleLogout} className="w-full px-3 py-3 bg-red-700 rounded-lg font-bold text-white">{t('nav.logout')}</button></div>}
           </div>
         )}
       </div>

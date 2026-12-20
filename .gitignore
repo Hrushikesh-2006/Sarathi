@@ -46,3 +46,5 @@ next-env.d.ts
 /data/directory/*.tmp
 /directory-raw/
 __pycache__/
+
+/.sarathi-local/

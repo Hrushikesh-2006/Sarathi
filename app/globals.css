@@ -325,3 +325,16 @@ pre {max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
  .ops-shell button, .ops-shell a.ops-primary, .ops-shell a.ops-secondary {min-height:44px}
  .ops-shell .ops-choice {padding:12px}
 }
+
+/* Native menu text must remain visible on Windows Chromium and mobile. */
+select {color-scheme:dark}
+select option {background:#182c35;color:#f5f8fa}
+.ops-shell select {color-scheme:light;background:#fff;color:#18363e}
+.ops-shell select option {background:#fff;color:#18363e}
+.ops-shell .text-emerald-300 {color:#087268}
+.ops-shell .text-blue-300,.ops-shell .text-cyan-300 {color:#155b91}
+.ops-shell .text-amber-100\/90 {color:#80510b}
+.ops-shell .bg-slate-950 {background:#fff;color:#172e38;border-color:#b7cdd0}
+.ops-shell .bg-slate-950 input {color:#18363e;background:transparent;border-color:transparent}
+.ops-shell .bg-slate-950 input::placeholder {color:#718891}
+.ops-shell button.bg-red-600,.ops-shell button.bg-blue-600 {color:#fff}

@@ -68,3 +68,31 @@ The ambulance position is trip-specific and is shown only when updated in the
 last two minutes; an ETA is the last route estimate, not a guarantee. Hospital
 staff must explicitly confirm bed counts and receiving status every 30 minutes.
 No automatic reservation or medical discharge is inferred.
+
+### Windows / local development without a MongoDB installation
+
+After pulling this branch, run `npm ci` once, then `npm run dev`. If no
+MongoDB URI is configured, the local launcher downloads a compatible MongoDB
+binary on first startup, listens on loopback, and stores local development
+data in the ignored `.sarathi-local/db` directory. It generates a persistent
+local session signing secret in the same ignored directory. The first download
+requires internet access; use a separately installed MongoDB via
+`MONGODB_URI` if downloads are blocked. Production `npm start` still requires
+explicit configuration and never provisions a demo database.
+
+For a full isolated walkthrough, use `npm run demo` instead. It starts an
+ephemeral local MongoDB with clearly marked synthetic hospital, police, driver
+and public accounts and prints a random temporary password in your terminal.
+It does not send real SMS, Google requests, or emergency alerts. The demo data
+is deleted when the launcher exits normally. Allow location permission, use
+separate browser profiles for each role, and use simulated coordinates near
+17.4, 78.4 to exercise the demo routing. Do not enter real patient details.
+
+Google sign-in and SMS OTP require their own live provider credentials.
+Create `.env.local` from the example only if it does not already exist, then
+enter rotated credentials locally. Use `http://localhost:3000` as the OAuth
+origin and `http://localhost:3000/api/auth/google/callback` as its redirect
+URI. Do not commit or send secrets. Restart the app after changing settings.
+An unconfigured provider is explicitly indicated in the UI rather than
+presented as a successful sign-in. The SMS OTP storage is still development-only
+and is not ready for multi-instance deployment.

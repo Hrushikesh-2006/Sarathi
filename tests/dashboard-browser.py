@@ -77,5 +77,21 @@ with sync_playwright() as p:
             page.set_viewport_size({'width':width,'height':900})
             assert_layout(page,f'{route} @ {width}px')
     context.close()
+    # Public login and browser-origin SOS with mocked GPS, not real emergency delivery.
+    context=browser.new_context(viewport={'width':390,'height':844},geolocation={'latitude':17.399,'longitude':78.4},permissions=['geolocation'])
+    page=context.new_page()
+    page.goto(base+'/public-login',wait_until='domcontentloaded')
+    page.locator('input[type=email]').fill('patient-fixture@example.invalid')
+    page.locator('input[type=password]').fill(pw)
+    page.locator('button[type=submit]').click()
+    expect(page.get_by_role('heading',name='Emergency SOS')).to_be_visible(timeout=60000)
+    page.locator('input[type=tel]').fill('+91 0000000010')
+    page.locator('select').last.select_option('maternity')
+    expect(page.locator('form button[type=submit]').first).to_be_enabled(timeout=60000)
+    with page.expect_response(lambda r:'/api/emergency/sos' in r.url and r.request.method=='POST',timeout=60000) as response:
+        page.locator('form button[type=submit]').first.click()
+    assert response.value.status==201, 'Browser SOS failed: '+str(response.value.status)
+    assert response.value.json()['dispatchConfirmed'] is False
+    context.close()
     browser.close()
 print('PASS Chromium responsive: 14 public/institution/driver screens at six viewport sizes, real login, capacity save and operational alerts.')

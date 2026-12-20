@@ -1,4 +1,5 @@
 'use client';
+import GoogleSignIn from '@/components/shared/GoogleSignIn';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, BellRing, Loader2, MapPin, Phone } from 'lucide-react';
@@ -107,7 +108,7 @@ export default function PublicSosPage() {
   }, [result?.tripId, trackResult?.trip.id]);
 
   const canSend = useMemo(
-    () => phone.trim().length >= 10 && Boolean(location) && !loading,
+    () => /^\d{10}$/.test(phone.replace(/\D/g,"").replace(/^91(?=\d{10}$)/,"")) && Boolean(location) && !loading,
     [phone, location, loading]
   );
 
@@ -164,8 +165,8 @@ export default function PublicSosPage() {
       return;
     }
 
-    const normalizedPhone = phone.replace(/[^\d+]/g, '').trim();
-    if (normalizedPhone.length < 10) {
+    const normalizedPhone = phone.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
+    if (!/^\d{10}$/.test(normalizedPhone)) {
       setError('Enter a valid phone number.');
       return;
     }
@@ -241,7 +242,7 @@ export default function PublicSosPage() {
         <div className="rounded-2xl border border-red-500/30 bg-slate-900/70 p-6 md:p-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="h-12 w-12 rounded-xl bg-red-600 flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6" />
+              <AlertTriangle className="h-6 w-6 text-white" />
             </div>
             <div>
               <h1 className="text-2xl font-black">{t('sos.title')}</h1>
@@ -249,7 +250,7 @@ export default function PublicSosPage() {
             </div>
           </div>
 
-          {canLinkGoogle&&<a href="/api/auth/google/start?role=user&link=1" className="text-sm underline text-cyan-300 block mb-3">Link Google account</a>}
+          {canLinkGoogle&&<GoogleSignIn role="user" link/>}
           <form onSubmit={handleSubmit} className="space-y-4">
             <label className="block">
               <span className="text-sm text-slate-300">{t('sos.phone')}</span>
@@ -267,7 +268,7 @@ export default function PublicSosPage() {
               </div>
             </label>
 
-            <label className="block text-sm">Reported emergency<select className="w-full mt-2 p-3 border rounded-lg bg-slate-950" value={concern} onChange={e=>setConcern(e.target.value)}><option value="medical">General medical</option><option value="maternity">Maternity / labour pains</option><option value="heart_attack">Cardiac concern</option><option value="stroke">Stroke concern</option><option value="trauma">Trauma / accident</option><option value="burn">Burn injury</option><option value="pediatric">Pediatric emergency</option></select></label>
+            <label className="block text-sm">Reported emergency<select className="ops-input" value={concern} onChange={e=>setConcern(e.target.value)}><option value="medical">General medical</option><option value="maternity">Maternity / labour pains</option><option value="heart_attack">Cardiac concern</option><option value="stroke">Stroke concern</option><option value="trauma">Trauma / accident</option><option value="burn">Burn injury</option><option value="pediatric">Pediatric emergency</option></select></label>
             <div className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-300 flex items-center gap-2">
               <MapPin className="h-4 w-4" />
               {locationLoading && 'Detecting live location...'}
@@ -300,7 +301,7 @@ export default function PublicSosPage() {
               <BellRing className="h-4 w-4" />
               {quickActionEnabled ? 'SOS notification created' : 'Enable Notification SOS shortcut'}
             </button>
-            <p className="mt-2 text-xs text-amber-100/90">
+            <p className="mt-2 text-xs text-amber-900">
               Best support is on Android Chrome after installing as app (PWA).
             </p>
             {quickActionError && (

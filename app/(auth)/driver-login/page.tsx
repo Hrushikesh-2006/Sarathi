@@ -1,4 +1,5 @@
 'use client';
+import GoogleSignIn from '@/components/shared/GoogleSignIn';
 
 import { useEffect,useState } from 'react';
 import { Eye, EyeOff, Lock, User, AlertCircle } from 'lucide-react';
@@ -16,7 +17,7 @@ export default function DriverLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  useEffect(()=>{const code=new URLSearchParams(window.location.search).get('google_error');if(code)setError(code==='link_existing'?'Existing account: sign in with your password first, then link Google from your workspace.':'Google sign-in could not finish. Retry or use existing sign-in.');},[]);
+  useEffect(()=>{const code=new URLSearchParams(window.location.search).get('google_error');if(code)setError(code==='not_configured'?'Google sign-in is not configured. Use email and password.':code==='link_existing'?'Existing account: sign in with your password first, then link Google from your workspace.':'Google sign-in could not finish. Retry or use existing sign-in.');},[]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -92,7 +93,7 @@ export default function DriverLoginPage() {
             </div>
           )}
 
-          <a href="/api/auth/google/start?role=driver" className="flex items-center justify-center gap-3 rounded-xl bg-white text-slate-900 font-semibold px-4 py-3 mb-4 hover:bg-slate-100"><span className="font-black text-blue-600 text-xl" aria-hidden="true">G</span> Continue with Google</a>
+          <GoogleSignIn role="driver"/>
           <p className="text-center text-white/70 text-xs mb-4">Or sign in with existing credentials</p>
           <form onSubmit={handleLogin} className="space-y-5">
             {/* Email Field */}
@@ -153,12 +154,7 @@ export default function DriverLoginPage() {
                 />
                 <span className="text-blue-300">{t('driverLogin.remember')}</span>
               </label>
-              <Link
-                href="/forgot-password"
-                className="text-blue-400 hover:text-blue-300 transition"
-              >
-                {t('driverLogin.forgot')}
-              </Link>
+              <span className="text-sm text-white/70">Password reset not configured</span>
             </div>
 
             {/* Login Button */}
@@ -206,7 +202,7 @@ export default function DriverLoginPage() {
         {/* Emergency Contact */}
         <div className="mt-8 p-4 bg-yellow-600/20 border border-yellow-600/50 rounded-lg text-center">
           <p className="text-yellow-300 text-xs font-semibold">Need Help?</p>
-          <p className="text-white font-bold text-lg">+91-XXX-XXX-XXXX</p>
+          <p className="text-white font-bold text-lg"><a href="tel:112">112 (emergency assistance)</a></p>
         </div>
       </div>
     </div>

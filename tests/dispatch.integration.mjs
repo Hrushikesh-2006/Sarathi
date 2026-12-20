@@ -13,7 +13,7 @@ const db=mongoose.connection.db, oid=()=>new mongoose.Types.ObjectId();
 const hospital=oid(),otherHospital=oid(),station=oid(),otherStation=oid();
 const email='test-crew@example.invalid', vehicle='TS00ZZ0001';
 const request=async(path,{method='GET',body,cookie,status=200,origin}={})=>{
- const r=await fetch(base+path,{method,headers:{...(body&&{'content-type':'application/json'}),...(cookie&&{cookie}),...(origin&&{origin})},...(body&&{body:JSON.stringify(body)})});
+ const r=await fetch(base+path,{method,headers:{connection:'close',...(body&&{'content-type':'application/json'}),...(cookie&&{cookie}),...(origin&&{origin})},...(body&&{body:JSON.stringify(body)})});
  const d=await r.json();assert.equal(r.status,status,path+' '+JSON.stringify(d));return {d,cookie:r.headers.get('set-cookie')?.split(';')[0]};
 };
 try{
@@ -40,7 +40,17 @@ try{
  await db.collection('policestations').insertMany([station,otherStation].map((_id,i)=>({_id,name:'TEST ONLY Traffic '+i,accessPasswordHash:hash,dispatchEnabled:true,address:'Test station',latitude:17.401+i*.03,longitude:78.400,phone:'0000000000',city:'TEST',zone:'TEST',jurisdiction:'TEST',emergencyContact:'0000000000',isEmergencyAvailable:true})));
  await request('/api/auth/driver-register',{method:'POST',body:{fullName:'TEST ONLY Crew',email,phone:'0000000001',licenseNumber:'TESTONLY1',vehicleNumber:vehicle,vehicleType:'ALS',password:pass,confirmPassword:pass},status:201});
  const driver=await db.collection('drivers').findOne({email});assert.equal(driver.verified,false);
+ const publicEmail='patient-fixture@example.invalid';
+ await request('/api/auth/user-register',{method:'POST',body:{fullName:'TEST ONLY Patient',email:publicEmail,phone:'0000000010',password:pass,confirmPassword:pass},status:201});
+ await request('/api/auth/user-login',{method:'POST',body:{email:publicEmail,password:'invalid-password'},status:401});
+ const publicLogin=await request('/api/auth/user-login',{method:'POST',body:{email:publicEmail,password:pass}});
+ assert.equal(publicLogin.d.user.password,undefined);
+ assert.equal((await request('/api/auth/session',{cookie:publicLogin.cookie})).d.role,'user');
+ await request('/api/auth/driver-login',{method:'POST',body:{email,password:'invalid-password'},status:401});
  const {cookie:dc}=await request('/api/auth/driver-login',{method:'POST',body:{email,password:pass}});
+ if(!process.env.OTP_PROVIDER_URL)await request('/api/auth/driver-otp/send',{method:'POST',body:{phone:'0000000001'},status:503});
+ assert.equal((await request('/api/config')).d.sos,true);
+
  const {cookie:hc}=await request('/api/auth/hospital-login',{method:'POST',body:{hospitalId:String(hospital),password:pass}});
  const {cookie:pc}=await request('/api/auth/police-login',{method:'POST',body:{policeStationId:String(station),password:pass}});
  const {cookie:otherH}=await request('/api/auth/hospital-login',{method:'POST',body:{hospitalId:String(otherHospital),password:pass}});
@@ -132,7 +142,7 @@ try{
  const ec=enrollment.cookie;
  await request('/api/driver/presence',{method:'POST',body:{available:true,latitude:17.399,longitude:78.400},cookie:dc});
  await request('/api/driver/presence',{method:'POST',body:{available:true,latitude:17.41,longitude:78.400},cookie:ec});
- const sos=(await request('/api/emergency/sos',{method:'POST',body:{phone:'0000000003',latitude:17.3991,longitude:78.4,emergencyType:'maternity'},status:201}));
+ const sos=(await request('/api/emergency/sos',{method:'POST',body:{phone:'+91 0000000003',latitude:17.3991,longitude:78.4,emergencyType:'maternity'},origin:base,status:201}));
  assert.equal(sos.d.offerPending,true);assert.equal(sos.d.dispatchConfirmed,false);
  const id=sos.d.tripId,guest=sos.cookie;
  const offer=(await request('/api/driver/offers',{cookie:dc})).d.offer;

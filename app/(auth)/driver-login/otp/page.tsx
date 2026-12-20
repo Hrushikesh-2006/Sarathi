@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState,useEffect } from 'react';
 import Link from 'next/link';
 import { AlertCircle, Smartphone, ShieldCheck } from 'lucide-react';
 import { GlowButton } from '@/components/shared';
@@ -13,10 +13,13 @@ export default function DriverOtpLoginPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [configured,setConfigured]=useState<boolean|null>(null);
+  useEffect(()=>{fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>setConfigured(d?.otp===true)).catch(()=>setConfigured(false));},[]);
 
   const normalizedPhone = phone.replace(/[^\d+]/g, '').trim();
 
   const sendOtp = async () => {
+    if(!configured)return;
     setError('');
     setMessage('');
     if (normalizedPhone.length < 10) {
@@ -36,7 +39,7 @@ export default function DriverOtpLoginPage() {
         throw new Error(data.error || 'Failed to send OTP');
       }
       setOtpSent(true);
-      setMessage('OTP sent. Enter OTP to login.');
+      setMessage('If the number is registered, an OTP will be sent. Enter the received code.');
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Failed to send OTP');
     } finally {
@@ -95,6 +98,7 @@ export default function DriverOtpLoginPage() {
         </div>
 
         <div className="bg-white/10 backdrop-blur-md border-2 border-violet-500/50 rounded-2xl p-8">
+          {configured===false&&<p className="mb-4 text-sm text-amber-200" role="status">SMS OTP is not configured. <Link href="/driver-login" className="underline">Use email and password instead.</Link></p>}
           {error && (
             <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded-lg flex gap-2">
               <AlertCircle size={18} className="text-red-300 mt-0.5" />
@@ -128,7 +132,7 @@ export default function DriverOtpLoginPage() {
               size="lg"
               className="w-full"
               onClick={sendOtp}
-              disabled={isSending}
+              disabled={isSending||!configured}
             >
               {isSending ? 'Sending OTP...' : 'Send OTP'}
             </GlowButton>

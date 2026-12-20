@@ -2,8 +2,8 @@ import {NextRequest,NextResponse} from 'next/server';
 import {createOAuthState,oauthConfig,OAUTH_COOKIE} from '@/lib/google-oauth';
 import {session} from '@/lib/session';
 export async function GET(req:NextRequest){
- const config=oauthConfig();if(!config)return NextResponse.json({error:'Google sign-in is not configured. Use existing sign-in or SOS without login.'},{status:503});
  const role=req.nextUrl.searchParams.get('role')==='driver'?'driver':'user';
+ const config=oauthConfig();if(!config){const url=req.nextUrl.clone();url.pathname=role==='driver'?'/driver-login':'/public-login';url.search='?google_error=not_configured';return NextResponse.redirect(url);}
  const linking=req.nextUrl.searchParams.get('link')==='1';
  const actor=linking?session(req,role):null;
  if(linking&&!actor)return NextResponse.json({error:'Sign in with existing credentials before linking Google.'},{status:401});

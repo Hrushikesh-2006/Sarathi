@@ -1,4 +1,5 @@
 'use client';
+import GoogleSignIn from '@/components/shared/GoogleSignIn';
 import {useCallback,useEffect,useState} from 'react';
 import {Ambulance,CheckCircle2,Clock,Navigation,Radio,Shield,LogOut,MapPin} from 'lucide-react';
 import DriverDispatch from '@/components/dispatch/DriverDispatch';
@@ -17,7 +18,7 @@ export default function DriverDashboard(){
  async function logout(){await fetch('/api/auth/logout',{method:'POST'});localStorage.removeItem('currentUser');location.href='/driver-login'}
  const nav=trip?.dropoffLocation?'https://www.google.com/maps/dir/?api=1&destination='+trip.dropoffLocation.latitude+','+trip.dropoffLocation.longitude+'&travelmode=driving':null;
  return <main className="ops-shell min-h-screen p-4 md:p-8"><div className="max-w-6xl mx-auto">
- <header className="flex flex-wrap items-center justify-between gap-3 mb-6"><div><p className="ops-muted text-sm">SARATHI · Ambulance workspace</p><h1 className="text-4xl font-black">Driver dashboard</h1><p className="ops-muted">Welcome, {name} {lastSync&&'· Updated '+lastSync}</p></div><div className="flex flex-wrap gap-2"><a className="ops-secondary" href="/api/auth/google/start?role=driver&link=1">Link Google account</a><button className="ops-secondary" onClick={logout}><LogOut size={17}/> Sign out</button></div></header>
+ <header className="flex flex-wrap items-center justify-between gap-3 mb-6"><div><p className="ops-muted text-sm">SARATHI · Ambulance workspace</p><h1 className="text-4xl font-black">Driver dashboard</h1><p className="ops-muted">Welcome, {name} {lastSync&&'· Updated '+lastSync}</p></div><div className="flex flex-wrap gap-2"><GoogleSignIn role="driver" link/><button className="ops-secondary" onClick={logout}><LogOut size={17}/> Sign out</button></div></header>
  {error&&<p className="ops-panel mb-4 text-red-700" role="alert">{error} · Retry or sign in again.</p>}
  {email&&<DriverOffers trip={trip} onChanged={refresh} onOffer={setOfferVisible} onPickupReady={()=>setPickupReady(true)}/>}
  {loading?<section className="ops-panel mb-5">Checking active assignment…</section>:!trip?<section className="ops-panel mb-5"><div className="flex items-center gap-3"><div className="ops-icon"><Ambulance/></div><div><h2 className="font-bold text-lg">No active assignment</h2><p className="ops-muted text-sm">Go available or start a crew-coordinated pickup.</p></div></div></section>:<section className="ops-panel mb-5"><div className="flex flex-wrap items-center gap-3 justify-between"><div><p className="ops-muted text-sm">Active assignment</p><h2 className="font-bold text-2xl capitalize">{trip.emergencyType.replaceAll('_',' ')}</h2></div><span className="ops-notice">{trip.priority||'unknown'} · {trip.status}</span></div>
