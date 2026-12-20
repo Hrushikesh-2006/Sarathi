@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
       driverLocation &&
       validLocation(driverLocation.latitude,driverLocation.longitude)
     ) {
+      trip.pickupDriverLocation = {latitude:driverLocation.latitude,longitude:driverLocation.longitude,updatedAt:new Date()};
       driver.currentLocation = {
         type: 'Point',
         coordinates: [driverLocation.longitude, driverLocation.latitude],

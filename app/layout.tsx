@@ -1,15 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/shared";
 import { LanguageProvider } from "@/components/shared/LanguageProvider";
-import { SpaceBackdrop } from "@/components/shared/SpaceBackdrop";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export const metadata: Metadata = {
   title: "SARATHI — Guiding Heroes. Saving Lives.",
   description: "AI-powered emergency response platform for ambulance, police, and fire services",
   manifest: "/manifest.webmanifest",
-  viewport: "width=device-width, initial-scale=1",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -22,6 +20,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#087f83" };
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -31,7 +31,6 @@ export default function RootLayout({
     <html lang="en">
       <head>
         {process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY && <script async src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY}&libraries=places,routes,marker`} />}
-        <meta name="theme-color" content="#087f83" />
       </head>
       <body
         className={`antialiased bg-gray-950 text-white overflow-x-hidden`}

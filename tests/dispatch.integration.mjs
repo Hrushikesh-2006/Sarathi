@@ -45,6 +45,16 @@ try{
  const {cookie:pc}=await request('/api/auth/police-login',{method:'POST',body:{policeStationId:String(station),password:pass}});
  const {cookie:otherH}=await request('/api/auth/hospital-login',{method:'POST',body:{hospitalId:String(otherHospital),password:pass}});
  const {cookie:otherP}=await request('/api/auth/police-login',{method:'POST',body:{policeStationId:String(otherStation),password:pass}});
+ const hospitalSession=(await request('/api/auth/session',{cookie:hc})).d;
+ assert.equal(hospitalSession.role,'hospital');assert.equal(hospitalSession.account.id,String(hospital));
+ assert.equal(hospitalSession.account.accessPasswordHash,undefined);
+ await request('/api/hospital/cases',{cookie:dc,status:401});
+ await request('/api/hospital/cases?hospitalId='+otherHospital,{cookie:hc,status:401});
+ await db.collection('hospitals').updateOne({_id:otherHospital},{$set:{dispatchEnabled:false}});
+ await request('/api/auth/session',{cookie:otherH,status:401});
+ await request('/api/hospital/cases',{cookie:otherH,status:401});
+ await request('/api/hospital/capacity',{cookie:otherH,status:401});
+ await db.collection('hospitals').updateOne({_id:otherHospital},{$set:{dispatchEnabled:true}});
  const availability={isEmergencyAvailable:true,totalBeds:40,bedsAvailable:12};
  await request('/api/hospital/capacity',{method:'PATCH',body:availability,cookie:dc,status:401});
  await request('/api/hospital/capacity',{method:'PATCH',body:{...availability,bedsAvailable:41},cookie:hc,status:400});
@@ -61,19 +71,39 @@ try{
  const hcPath='/api/hospital/cases?hospitalId='+hospital,pcPath='/api/police/alerts?stationId='+station;
  const cases=(await request(hcPath,{cookie:hc})).d.cases;
  const alerts=(await request(pcPath,{cookie:pc})).d.alerts;
+ assert.equal((await request('/api/hospital/cases',{cookie:hc})).d.activeCount,1);
  assert.equal(cases[0].id,result.tripId);assert.equal(alerts[0].id,result.tripId);
+ assert.match(cases[0].driver.mapUrl,/17.399,78.4/);
+ await db.collection('emergencytrips').updateOne({_id:new mongoose.Types.ObjectId(result.tripId)},{$set:{'pickupDriverLocation.updatedAt':new Date(Date.now()-3*60000)}});
+ assert.equal((await request(hcPath,{cookie:hc})).d.cases[0].driver.mapUrl,null);
+ await request('/api/driver/notify',{method:'POST',body:{tripId:result.tripId,location:{latitude:17.4,longitude:78.4}},cookie:dc});
+ assert.match((await request(hcPath,{cookie:hc})).d.cases[0].driver.mapUrl,/17.4,78.4/);
  assert.equal(cases[0].driver.vehicleNumber,vehicle);assert.equal(alerts[0].driver.vehicleNumber,vehicle);
  assert.equal(alerts[0].etaMinutes,null);assert.equal(cases[0].etaMinutes,null);
  assert.equal(alerts[0].user,null);assert.doesNotMatch(alerts[0].policeAlertMessage,/organ transport|TEST ONLY Crew/i);
  assert.equal((await request('/api/hospital/cases?hospitalId='+otherHospital,{cookie:otherH})).d.cases.length,0);
  assert.equal((await request('/api/police/alerts?stationId='+otherStation,{cookie:otherP})).d.alerts.length,0);
  if(process.env.TEST_BROWSER==='1')execFileSync('python',['tests/dashboard-browser.py'],{stdio:'inherit',env:{...process.env,TEST_OPERATOR_PASSWORD:pass}});
- await request('/api/hospital/cases',{method:'PATCH',body:{tripId:result.tripId,hospitalCaseStatus:'registered'},cookie:hc});
+ const caseUpdate=(hospitalCaseStatus,cookie=hc,status=200)=>request('/api/hospital/cases',{method:'PATCH',body:{tripId:result.tripId,hospitalCaseStatus},cookie,status});
+ await caseUpdate('ready',hc,409);
+ await caseUpdate('registered',otherH,404);
+ await caseUpdate('registered',dc,401);
+ await caseUpdate('registered');
+ await caseUpdate('registered'); // idempotent duplicate
+
  await request('/api/police/alerts',{method:'PATCH',body:{tripId:result.tripId},cookie:pc});
  assert.equal((await request(hcPath,{cookie:hc})).d.cases[0].hospitalCaseStatus,'registered');
+ await caseUpdate('ready');
+ await caseUpdate('ready');
+ await caseUpdate('registered',hc,409);
+ assert.equal((await request(hcPath,{cookie:hc})).d.cases[0].hospitalCaseStatus,'ready');
  assert.equal((await request(pcPath,{cookie:pc})).d.alerts[0].acknowledged,true);
  assert.equal((await request('/api/hospital/capacity',{cookie:hc})).d.bedsAvailable,12);
  await request('/api/driver/trip-status',{method:'POST',body:{tripId:result.tripId,driverEmail:email,status:'completed'},cookie:dc});
+ const completed=(await request('/api/hospital/cases',{cookie:hc})).d;
+ assert.equal(completed.activeCount,0);assert.equal(completed.cases[0].status,'completed');
+ assert.equal(completed.cases[0].driver.mapUrl,null);
+ await caseUpdate('registered',hc,404);
  // Closer hospital with no beds must not be selected.
  await db.collection('hospitals').updateOne({_id:otherHospital},{$set:{latitude:17.3991,longitude:78.400}});
  await request('/api/hospital/capacity',{method:'PATCH',body:{...availability,bedsAvailable:0},cookie:otherH});

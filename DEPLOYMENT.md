@@ -53,3 +53,18 @@ Run `node scripts/check-secrets.mjs` after staging changes; CI runs this targete
 check against tracked files. It detects common Google/Mongo/private-key patterns
 and private environment/OAuth download filenames; it is not a complete audit of
 all secret types, binary archives or repository history.
+
+### Hospital receiving desk
+
+Institution login lists only participating, enabled hospitals. Operators use
+the access password provisioned by the administrator; directory entries alone
+are not operational accounts. The dashboard restores identity from the signed
+HTTP-only session rather than browser storage. Disabled institutions lose
+access on the next request. Incoming cases are displayed only after a dispatch
+request has been queued for that institution. Acknowledge before marking the
+receiving team ready; both operations are idempotent and cannot be reversed.
+The desk separates active cases from the most recent 20 completed transports.
+The ambulance position is trip-specific and is shown only when updated in the
+last two minutes; an ETA is the last route estimate, not a guarantee. Hospital
+staff must explicitly confirm bed counts and receiving status every 30 minutes.
+No automatic reservation or medical discharge is inferred.

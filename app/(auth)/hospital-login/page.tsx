@@ -32,12 +32,9 @@ export default function HospitalLoginPage() {
         const data = await response.json();
         if (response.ok && data?.hospitals) {
           setHospitals(data.hospitals);
-          if (data.hospitals[0]?._id) {
-            setHospitalId(data.hospitals[0]._id);
 
-          }
         } else {
-          setError('No hospitals found. Seed hospital data and refresh.');
+          setError('Hospital directory unavailable. Please retry.');
         }
       } catch {
         setError('Failed to load hospitals.');
@@ -54,7 +51,7 @@ export default function HospitalLoginPage() {
     if (!q) return true;
     return (
       item.name.toLowerCase().includes(q) ||
-      item.address.toLowerCase().includes(q) ||
+      String(item.address ?? '').toLowerCase().includes(q) ||
       String(item.phone).toLowerCase().includes(q) ||
       String(item.city ?? '').toLowerCase().includes(q) ||
       String(item.zone ?? '').toLowerCase().includes(q)
@@ -63,6 +60,7 @@ export default function HospitalLoginPage() {
 
   async function handleLogin(event: React.FormEvent) {
     event.preventDefault();
+    if (!hospitalId || !password) { setError('Select your institution and enter its access password.'); return; }
     setLoading(true);
     setError('');
 
@@ -93,14 +91,14 @@ export default function HospitalLoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-white/10 border border-white/20 rounded-2xl p-8 backdrop-blur-md">
+    <div className="ops-shell min-h-screen flex items-center justify-center p-4">
+      <div className="ops-panel w-full max-w-lg">
         <div className="text-center mb-8">
           <div className="inline-flex w-14 h-14 rounded-full bg-emerald-600 items-center justify-center mb-3">
-            <Building2 className="text-white" />
+            <Building2 color="white" />
           </div>
           <h1 className="text-3xl font-black text-white">{t('hospitalLogin.title')}</h1>
-          <p className="text-emerald-200">{t('hospitalLogin.subtitle')}</p>
+          <p className="ops-muted">{t('hospitalLogin.subtitle')}</p>
         </div>
 
         {error && (
@@ -120,25 +118,26 @@ export default function HospitalLoginPage() {
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
                 placeholder={t('hospitalLogin.search')}
-                className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                className="ops-input" style={{paddingLeft:40}}
               />
             </div>
-            <div className="max-h-48 overflow-y-auto border border-slate-700 rounded-lg bg-slate-900">
+            <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-lg bg-white">
               {loadingHospitals && <p className="p-3 text-slate-300 text-sm">Loading hospitals...</p>}
               {!loadingHospitals && filteredHospitals.length === 0 && (
-                <p className="p-3 text-slate-400 text-sm">No hospitals match your search.</p>
+                <p className="p-3 text-slate-400 text-sm">{hospitals.length ? "No hospitals match your search." : "No verified institutions have been enabled. Contact SARATHI administration."}</p>
               )}
               {!loadingHospitals &&
                 filteredHospitals.map((hospital) => (
                   <button
                     key={hospital._id}
                     type="button"
+                    aria-pressed={hospitalId === hospital._id}
                     onClick={() => {
                       setHospitalId(hospital._id);
 
                     }}
-                    className={`w-full text-left px-3 py-2 border-b border-slate-800 last:border-b-0 hover:bg-slate-800 ${
-                      hospitalId === hospital._id ? 'bg-emerald-900/40' : ''
+                    className={`w-full text-left px-3 py-2 border-b border-slate-100 last:border-b-0 hover:bg-teal-50 ${
+                      hospitalId === hospital._id ? 'bg-teal-100' : ''
                     }`}
                   >
                     <p className="text-white text-sm font-semibold">{hospital.name}</p>
@@ -149,34 +148,35 @@ export default function HospitalLoginPage() {
           </div>
 
           {selectedHospital && (
-            <div className="text-xs text-slate-300 bg-slate-900/70 border border-slate-700 rounded-lg p-3">
+            <div className="text-xs text-slate-700 bg-teal-50 border border-teal-200 rounded-lg p-3">
               <p>{selectedHospital.address}</p>
               <p>Public contact: {selectedHospital.phone}</p>
             </div>
           )}
 
           <div>
-            <label className="block text-white text-sm font-semibold mb-2">Institution access password</label>
+            <label htmlFor="hospital-password" className="block text-white text-sm font-semibold mb-2">Institution access password</label>
             <input
-              type="password"
+              id="hospital-password" type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Institution password"
-              className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg text-white"
+              className="ops-input"
+              autoComplete="current-password" required
             />
           </div>
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-900 rounded-lg font-bold text-white"
+            disabled={loading || loadingHospitals || !hospitalId || !password}
+            className="ops-primary w-full"
           >
             {loading ? 'Signing in...' : t('hospitalLogin.login')}
           </button>
         </form>
 
         <div className="text-center mt-6">
-          <Link href="/" className="text-emerald-300 hover:text-emerald-200 text-sm">
+          <Link href="/" className="text-emerald-300 hover:ops-muted text-sm">
             {t('common.backHome')}
           </Link>
         </div>

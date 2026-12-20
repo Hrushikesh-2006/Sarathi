@@ -19,6 +19,18 @@ with sync_playwright() as p:
         expect(page.get_by_role('button',name=alert).first).to_be_visible(timeout=60000)
         if role=='hospital':
             expect(page.get_by_label('Available beds')).to_have_value('12')
+            expect(page.get_by_role('button',name='Mark Team Ready')).to_be_disabled()
+            # Reload without cached local storage: authenticated HTTP-only session remains authoritative.
+            page.evaluate("localStorage.removeItem('currentHospital')")
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_role('heading',name=heading)).to_be_visible(timeout=60000)
+            expect(page.get_by_label('Available beds')).to_have_value('12',timeout=60000)
+            expect(page.get_by_role('button',name=alert)).to_be_visible(timeout=60000)
+            page.get_by_label('Available beds').fill('41')
+            expect(page.get_by_role('button',name='Save capacity')).to_be_disabled()
+            page.get_by_label('Available beds').fill('12')
+            page.get_by_role('button',name='Save capacity').click()
+            expect(page.get_by_text('Hospital-reported capacity saved.')).to_be_visible(timeout=60000)
         overflow = page.evaluate("""() => {
             if (document.documentElement.scrollWidth <= window.innerWidth + 2) return null;
             return { viewport: window.innerWidth, scrollWidth: document.documentElement.scrollWidth,
