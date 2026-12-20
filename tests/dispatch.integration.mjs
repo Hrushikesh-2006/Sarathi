@@ -45,6 +45,10 @@ try{
  const {cookie:pc}=await request('/api/auth/police-login',{method:'POST',body:{policeStationId:String(station),password:pass}});
  const {cookie:otherH}=await request('/api/auth/hospital-login',{method:'POST',body:{hospitalId:String(otherHospital),password:pass}});
  const {cookie:otherP}=await request('/api/auth/police-login',{method:'POST',body:{policeStationId:String(otherStation),password:pass}});
+ const directory=(await request('/api/hospitals?purpose=login')).d.hospitals;
+ assert.equal(directory.length,2);assert.equal(directory[0].distanceKm,null);assert.equal(directory[0].accessPasswordHash,undefined);
+ const policeDirectory=(await request('/api/police?purpose=login')).d.policeStations;
+ assert.equal(policeDirectory.length,2);assert.equal(policeDirectory[0].distanceKm,null);assert.equal(policeDirectory[0].accessPasswordHash,undefined);
  const hospitalSession=(await request('/api/auth/session',{cookie:hc})).d;
  assert.equal(hospitalSession.role,'hospital');assert.equal(hospitalSession.account.id,String(hospital));
  assert.equal(hospitalSession.account.accessPasswordHash,undefined);
