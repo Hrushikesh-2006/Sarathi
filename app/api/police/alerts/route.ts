@@ -1,3 +1,4 @@
+import {session,denied} from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -6,11 +7,12 @@ import User from '@/models/User';
 import mongoose from 'mongoose';
 
 export async function GET(request: NextRequest) {
+  const actor=session(request,'police');if(!actor)return denied();
   try {
     await connectDB();
     const stationId = String(new URL(request.url).searchParams.get('stationId') ?? '').trim();
 
-    if (!stationId) {
+    if (!stationId || stationId!==actor.id) {
       return NextResponse.json({ error: 'stationId is required.' }, { status: 400 });
     }
 
@@ -26,55 +28,36 @@ export async function GET(request: NextRequest) {
       .limit(50)
       .lean();
 
-    const userIds = trips
-      .map((trip) => String(trip.userId ?? ''))
-      .filter((id) => mongoose.Types.ObjectId.isValid(id))
-      .map((id) => new mongoose.Types.ObjectId(id));
-    const driverIds = trips
-      .map((trip) => String(trip.driverId ?? ''))
-      .filter((id) => mongoose.Types.ObjectId.isValid(id))
-      .map((id) => new mongoose.Types.ObjectId(id));
-
-    const [users, drivers] = await Promise.all([
-      userIds.length > 0
-        ? User.find({ _id: { $in: userIds } }).select('fullName phone').lean()
-        : Promise.resolve([]),
-      driverIds.length > 0
-        ? Driver.find({ _id: { $in: driverIds } }).select('fullName phone vehicleNumber currentLocation').lean()
-        : Promise.resolve([]),
-    ]);
-
-    const usersById = new Map(users.map((user) => [String(user._id), user]));
-    const driversById = new Map(drivers.map((driver) => [String(driver._id), driver]));
-
+    const driverIds=trips.map(t=>t.driverId).filter(Boolean);
+    const drivers=await Driver.find({_id:{$in:driverIds}}).select('fullName vehicleNumber vehicleType currentLocation').lean();
+    const driversById=new Map(drivers.map(d=>[String(d._id),d]));
     const alerts = trips.map((trip) => {
-      const user = usersById.get(String(trip.userId));
       const driver = driversById.get(String(trip.driverId));
-      const driverLat = driver?.currentLocation?.coordinates?.[1];
-      const driverLng = driver?.currentLocation?.coordinates?.[0];
+      const driverLat = trip.pickupDriverLocation?.latitude;
+      const driverLng = trip.pickupDriverLocation?.longitude;
+      const locationAt=trip.pickupDriverLocation?.updatedAt;
 
       return {
         id: String(trip._id),
         status: trip.status,
-        emergencyType: trip.emergencyType,
-        etaMinutes: trip.estimatedTime ?? null,
-        policeAlertMessage: trip.policeAlertMessage ?? null,
-        policeAlertMeta: trip.policeAlertMeta ?? null,
+        emergencyType: "Emergency vehicle",
+        priority: trip.priority,
+        acknowledged: (trip.trafficAcks??[]).includes(actor.id),
+        etaMinutes: trip.etaUpdatedAt && Date.now()-new Date(trip.etaUpdatedAt).getTime()<120000 ? trip.estimatedTime ?? null : null,
+        etaUpdatedAt: trip.etaUpdatedAt ?? null,
+        policeAlertMessage: trip.alertsQueuedAt ? trip.policeAlertMessage ?? null : null,
+        policeAlertMeta: null,
         createdAt: trip.createdAt,
         hospitalName: trip.hospitalName ?? null,
-        user: user
-          ? {
-              fullName: user.fullName,
-              phone: user.phone,
-            }
-          : null,
+        user: null,
         driver: driver
           ? {
               fullName: driver.fullName,
-              phone: driver.phone,
+              phone: null,
               vehicleNumber: driver.vehicleNumber,
+              vehicleType: driver.vehicleType,
               liveMapUrl:
-                typeof driverLat === 'number' && typeof driverLng === 'number'
+                trip.status==='in-progress' && locationAt && Date.now()-new Date(locationAt).getTime()<120000 && typeof driverLat === 'number' && typeof driverLng === 'number'
                   ? `https://www.google.com/maps?q=${driverLat},${driverLng}`
                   : null,
             }
@@ -87,4 +70,13 @@ export async function GET(request: NextRequest) {
     console.error('Failed to fetch police alerts:', error);
     return NextResponse.json({ error: 'Failed to fetch police alerts.' }, { status: 500 });
   }
+}
+
+export async function PATCH(request:NextRequest){
+ const actor=session(request,'police');if(!actor)return denied();
+ try{const b=await request.json();await connectDB();
+  const trip=await EmergencyTrip.findOneAndUpdate({_id:b.tripId,notifiedPoliceStationIds:actor.id,status:{$in:['assigned','accepted','in-progress']}},{$addToSet:{trafficAcks:actor.id},$set:{trafficAcknowledgedAt:new Date(),trafficAcknowledgedBy:actor.id}},{new:true});
+  if(!trip)return NextResponse.json({error:'Active request not found for your station.'},{status:404});
+  return NextResponse.json({success:true,notice:'Acknowledged only; no signal control or safe passage guaranteed.'});
+ }catch{return NextResponse.json({error:'Acknowledgement unavailable.'},{status:503});}
 }

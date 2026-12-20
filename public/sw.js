@@ -1,5 +1,5 @@
-const CACHE_NAME = "sarathi-shell-v1";
-const SHELL_ASSETS = ["/", "/offline.html", "/favicon.ico"];
+const CACHE_NAME = "sarathi-shell-v2";
+const SHELL_ASSETS = ["/", "/offline.html", "/sarathi-192.png", "/sarathi-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -22,14 +22,15 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-  if (request.url.includes("/api/")) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname.includes("/dashboard")) return;
 
   event.respondWith(
     (async () => {
       try {
         return await fetch(request);
       } catch {
-        const cached = await caches.match(request);
+        const cached = SHELL_ASSETS.includes(url.pathname) ? await caches.match(url.pathname) : null;
         if (cached) return cached;
         if (request.mode === "navigate") {
           const offline = await caches.match("/offline.html");

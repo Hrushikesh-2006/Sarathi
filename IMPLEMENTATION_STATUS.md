@@ -275,7 +275,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_KEY=your_google_maps_api_key
 GROQ_API_KEY=your_groq_api_key
 
 # MongoDB Atlas
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/sarathi-emergency?retryWrites=true&w=majority
+MONGODB_URI=<your-private-MongoDB-connection-string>
 ```
 
 ---

@@ -1,0 +1,67 @@
+{
+  "source_counts": {
+    "hot": {
+      "raw": 139664,
+      "other_category": 85409,
+      "target_category": 54255,
+      "accepted_new": 51548,
+      "missing_name_or_id": 1127,
+      "duplicates": 1560,
+      "invalid_or_outside_coordinates": 20,
+      "sha256": "5b2c036798554a5842b66dbbd88f98d4561269a5e05de377513fd6454f6deff3"
+    },
+    "osm": {
+      "raw": 63215,
+      "target_category": 63215,
+      "duplicates": 51690,
+      "accepted_new": 9592,
+      "missing_name_or_id": 1780,
+      "invalid_or_outside_coordinates": 153,
+      "sha256": "4b5993ba931a1572afcfc5e2ce5f753b0cf109d2b5edc38d9ce9913c6032d34d"
+    },
+    "gov-blood": {
+      "raw": 2823,
+      "target_category": 2823,
+      "invalid_or_outside_coordinates": 105,
+      "accepted_new": 2697,
+      "duplicates": 21,
+      "sha256": "bb9fa8d1af90fb2af36e6abeff93e7070c42f08cf1b3c3fb3bbce80742b8c1ca"
+    },
+    "gov-hospital": {
+      "raw": 30273,
+      "target_category": 30273,
+      "accepted_new": 10527,
+      "invalid_or_outside_coordinates": 19658,
+      "duplicates": 88,
+      "sha256": "1ddcad9f9b922142a4374c7b89b70fb6cefd8a257448c70a61e1c07d98845134"
+    }
+  },
+  "output_counts": {
+    "ODbL-1.0": {
+      "records": 61140,
+      "by_kind": {
+        "hospital": 54885,
+        "blood_bank": 2295,
+        "police_station": 3960
+      },
+      "institutional_contact_records": 4128,
+      "phone_records": 2237,
+      "output_sha256": "ba0e1177fcb18ba4b71f064d3a4a56ba76ac66731f87abff4743e34c911b9727",
+      "distinct_state_label_strings": 62
+    },
+    "GODL-India": {
+      "records": 13224,
+      "by_kind": {
+        "blood_bank": 2697,
+        "hospital": 10527
+      },
+      "institutional_contact_records": 2531,
+      "phone_records": 1647,
+      "output_sha256": "d1cfdbaf7b8543ddf63b47f23f0cc92116f5e0ff6c64246ba439fd798f549183",
+      "distinct_state_label_strings": 37
+    }
+  },
+  "boundary_sha256": "b33778501228cd6a8b0f6708df6b31f37daaaa8b0676b3708d0d716abc973b4d",
+  "notes": "Counts are separate directory records, not unique institutions across licenses; no availability verified.",
+  "osm_extraction": "nodes_and_areas"
+}

@@ -8,7 +8,7 @@ import { GlowButton } from '@/components/shared';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
-const VEHICLE_REGEX = /^(AP|TS)[ -]?\d{2}[ -]?[A-Z]{1,2}[ -]?\d{4}$/i;
+const VEHICLE_REGEX = /^[A-Z]{2}[ -]?\d{2}[ -]?[A-Z]{1,2}[ -]?\d{4}$/i;
 
 export default function DriverRegisterPage() {
   const [formData, setFormData] = useState({
@@ -17,6 +17,7 @@ export default function DriverRegisterPage() {
     phone: '',
     licenseNumber: '',
     vehicleNumber: '',
+    vehicleType: '',
     password: '',
     confirmPassword: '',
   });
@@ -57,7 +58,7 @@ export default function DriverRegisterPage() {
 
     try {
       // Validation
-      if (!formData.fullName || !formData.email || !formData.phone || !formData.licenseNumber || !formData.vehicleNumber || !formData.password) {
+      if (!formData.fullName || !formData.email || !formData.phone || !formData.licenseNumber || !formData.vehicleNumber || !formData.vehicleType || !formData.password) {
         setError('Please fill all required fields');
         setIsLoading(false);
         return;
@@ -69,8 +70,8 @@ export default function DriverRegisterPage() {
         return;
       }
 
-      if (formData.password.length < 6) {
-        setError('Password must be at least 6 characters');
+      if (formData.password.length < 10) {
+        setError('Password must be at least 10 characters');
         setIsLoading(false);
         return;
       }
@@ -92,7 +93,7 @@ export default function DriverRegisterPage() {
       }
 
       if (!VEHICLE_REGEX.test(normalizedVehicle)) {
-        setError('Vehicle number must be like TS 09 AB 1234 or AP 28 X 1234.');
+        setError('Enter registration number (e.g. TS 09 AB 1234).');
         setIsLoading(false);
         return;
       }
@@ -109,6 +110,7 @@ export default function DriverRegisterPage() {
           phone: normalizedPhone,
           licenseNumber: formData.licenseNumber,
           vehicleNumber: normalizedVehicle,
+          vehicleType: formData.vehicleType,
           password: formData.password,
           confirmPassword: formData.confirmPassword,
         }),
@@ -130,6 +132,7 @@ export default function DriverRegisterPage() {
         phone: '',
         licenseNumber: '',
         vehicleNumber: '',
+    vehicleType: '',
         password: '',
         confirmPassword: '',
       });
@@ -177,6 +180,7 @@ export default function DriverRegisterPage() {
           )}
 
           <form onSubmit={handleRegister} className="space-y-4">
+<label className="block text-white">Ambulance / vehicle type<select className="block w-full rounded-lg bg-slate-800 p-3 text-white mt-2" required value={formData.vehicleType} onChange={e=>setFormData(p=>({...p,vehicleType:e.target.value}))}><option value="">Select type</option>{["BLS","ALS","Patient transport","Neonatal","Other"].map(v=><option key={v}>{v}</option>)}</select></label>
             <div className="grid md:grid-cols-2 gap-4">
               {/* Full Name */}
               <div>

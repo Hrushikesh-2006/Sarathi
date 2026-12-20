@@ -4,10 +4,14 @@ import bcrypt from 'bcryptjs';
 
 export interface IDriver extends Document {
   fullName: string;
+  googleSub?: string;
   email: string;
   phone: string;
   licenseNumber: string;
   vehicleNumber: string;
+  vehicleType: string;
+  verified: boolean;
+  presenceUpdatedAt?: Date;
   password?: string;
   isAvailable: boolean;
   currentLocation: {
@@ -21,6 +25,7 @@ export interface IDriver extends Document {
 
 const DriverSchema: Schema<IDriver> = new Schema(
   {
+    googleSub: {type:String,unique:true,sparse:true,select:false},
     fullName: {
       type: String,
       required: [true, 'Please provide a full name'],
@@ -32,7 +37,7 @@ const DriverSchema: Schema<IDriver> = new Schema(
       unique: true,
       lowercase: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
         'Please provide a valid email address',
       ],
     },
@@ -51,15 +56,18 @@ const DriverSchema: Schema<IDriver> = new Schema(
       required: [true, 'Please provide a vehicle number'],
       unique: true,
     },
+    vehicleType: { type: String, enum: ['BLS', 'ALS', 'Patient transport', 'Neonatal', 'Other'], default: 'Other' },
+    presenceUpdatedAt: Date,
+    verified: { type: Boolean, default: false },
     password: {
       type: String,
-      required: [true, 'Please provide a password'],
+      required: function(this:IDriver){return !this.googleSub;},
       minlength: 6,
       select: false, // Do not return password by default
     },
     isAvailable: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     currentLocation: {
       type: {

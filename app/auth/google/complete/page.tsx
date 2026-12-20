@@ -1,0 +1,3 @@
+'use client';
+import {useEffect,useState} from 'react';
+export default function Complete(){const [error,setError]=useState('');useEffect(()=>{fetch('/api/auth/session',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Sign-in session unavailable.');const d=await r.json();localStorage.setItem('currentUser',JSON.stringify(d.account));window.location.replace(d.role==='driver'?'/driver/dashboard':'/public-sos');}).catch(e=>setError(e.message));},[]);return <main className="ops-shell min-h-screen p-8"><h1 className="text-2xl font-bold">Signing you in…</h1>{error&&<p role="alert">{error} <a href="/public-login">Try again</a></p>}</main>}

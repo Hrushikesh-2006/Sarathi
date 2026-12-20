@@ -65,7 +65,7 @@ export function InstallAppButton() {
     <button
       type="button"
       onClick={installApp}
-      className="fixed bottom-4 right-4 z-[60] rounded-full bg-red-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-red-900/40 transition hover:bg-red-700"
+      className="fixed bottom-4 right-4 z-40 rounded-full bg-red-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-red-900/40 transition hover:bg-red-700"
     >
       Install App
     </button>

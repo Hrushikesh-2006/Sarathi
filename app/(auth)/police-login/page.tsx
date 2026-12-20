@@ -32,7 +32,7 @@ export default function PoliceLoginPage() {
   const [stations, setStations] = useState<PoliceStationOption[]>([]);
   const [stationId, setStationId] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingStations, setLoadingStations] = useState(true);
   const [error, setError] = useState('');
@@ -41,7 +41,7 @@ export default function PoliceLoginPage() {
     async function loadStations() {
       setLoadingStations(true);
       try {
-        const response = await fetch('/api/police');
+        const response = await fetch('/api/police?purpose=login');
         const data = await response.json();
         if (response.ok && data?.policeStations) {
           const normalizedStations: PoliceStationOption[] = data.policeStations.map((station: PoliceStationOption) => ({
@@ -51,7 +51,7 @@ export default function PoliceLoginPage() {
           setStations(normalizedStations);
           if (normalizedStations[0]) {
             setStationId(getStationId(normalizedStations[0]));
-            setPhone(normalizedStations[0].phone ?? '');
+
           }
         } else {
           setError('No police stations found. Seed DB and refresh.');
@@ -87,7 +87,7 @@ export default function PoliceLoginPage() {
       const response = await fetch('/api/auth/police-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ policeStationId: stationId, phone }),
+        body: JSON.stringify({ policeStationId: stationId, password }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -160,7 +160,7 @@ export default function PoliceLoginPage() {
                           type="button"
                           onClick={() => {
                             setStationId(id);
-                            setPhone(station.phone ?? '');
+
                           }}
                           className={`w-full text-left px-3 py-3 border-b border-slate-800 last:border-b-0 transition ${
                             isSelected ? 'bg-blue-700/40 text-blue-100' : 'text-slate-200 hover:bg-slate-800'
@@ -180,12 +180,12 @@ export default function PoliceLoginPage() {
           </div>
 
           <div>
-            <label className="block text-white text-sm font-semibold mb-2">{t('policeLogin.phone')}</label>
+            <label className="block text-white text-sm font-semibold mb-2">Institution access password</label>
             <input
-              type="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Auto-filled from selected station"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Institution password"
               className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg text-white"
             />
           </div>

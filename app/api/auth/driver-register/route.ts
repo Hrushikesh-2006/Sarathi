@@ -4,20 +4,21 @@ import Driver from '@/models/Driver';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
-const VEHICLE_REGEX = /^(AP|TS)[ -]?\d{2}[ -]?[A-Z]{1,2}[ -]?\d{4}$/i;
+const VEHICLE_REGEX = /^[A-Z]{2}[ -]?\d{2}[ -]?[A-Z]{1,2}[ -]?\d{4}$/i;
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
 
-    const { fullName, email, phone, licenseNumber, vehicleNumber, password, confirmPassword } = await req.json();
+    const { fullName, email, phone, licenseNumber, vehicleNumber, vehicleType, password, confirmPassword } = await req.json();
 
     const normalizedEmail = String(email ?? '').trim().toLowerCase();
     const normalizedPhone = String(phone ?? '').replace(/[^\d]/g, '');
     const normalizedLicense = String(licenseNumber ?? '').trim().toUpperCase();
-    const normalizedVehicle = String(vehicleNumber ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+    const normalizedVehicle = String(vehicleNumber ?? '').trim().toUpperCase().replace(/[ -]/g, '');
     const normalizedName = String(fullName ?? '').trim();
 
+    if (!['BLS','ALS','Patient transport','Neonatal','Other'].includes(vehicleType)) return NextResponse.json({error:'Select vehicle type.'},{status:400});
     // Validation
     if (!normalizedName || !normalizedEmail || !normalizedPhone || !normalizedLicense || !normalizedVehicle || !password) {
       return NextResponse.json(
@@ -36,12 +37,12 @@ export async function POST(req: NextRequest) {
 
     if (!VEHICLE_REGEX.test(normalizedVehicle)) {
       return NextResponse.json(
-        { error: 'Vehicle number must be in AP/TS format like TS 09 AB 1234.' },
+        { error: 'Enter the vehicle registration number (e.g. TS 09 AB 1234).' },
         { status: 400 }
       );
     }
 
-    if (password !== confirmPassword) {
+    if (typeof password !== 'string' || password.length < 10 || password.length > 72 || password !== confirmPassword) {
       return NextResponse.json(
         { error: 'Passwords do not match' },
         { status: 400 }
@@ -72,6 +73,9 @@ export async function POST(req: NextRequest) {
       phone: normalizedPhone,
       licenseNumber: normalizedLicense,
       vehicleNumber: normalizedVehicle,
+      vehicleType,
+      verified: false,
+      isAvailable: false,
       password,
     });
 

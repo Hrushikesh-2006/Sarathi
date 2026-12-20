@@ -2,6 +2,9 @@ import mongoose, { Document, Model, Schema } from 'mongoose';
 
 export interface IPoliceStation extends Document {
   name: string;
+  accessPasswordHash?: string;
+  dispatchEnabled: boolean;
+  capacityUpdatedAt?: Date;
   address: string;
   latitude: number;
   longitude: number;
@@ -9,7 +12,7 @@ export interface IPoliceStation extends Document {
   email?: string;
   jurisdiction: string;
   type: 'police_station' | 'circle_office' | 'commissionerate';
-  city: 'Hyderabad' | 'Secunderabad';
+  city: string;
   zone: string;
   policeVehicles: number;
   emergencyContact: string;
@@ -20,6 +23,9 @@ export interface IPoliceStation extends Document {
 
 const PoliceStationSchema: Schema<IPoliceStation> = new Schema(
   {
+    accessPasswordHash: { type: String, select: false },
+    dispatchEnabled: { type: Boolean, default: false },
+    capacityUpdatedAt: Date,
     name: {
       type: String,
       required: [true, 'Please provide police station name'],
@@ -56,7 +62,6 @@ const PoliceStationSchema: Schema<IPoliceStation> = new Schema(
     },
     city: {
       type: String,
-      enum: ['Hyderabad', 'Secunderabad'],
       required: true,
     },
     zone: {

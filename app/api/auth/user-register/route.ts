@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     const { fullName, email, phone, password, confirmPassword } = await req.json();
 
     // Validation
-    if (!fullName || !email || !phone || !password) {
+    if (typeof fullName!=='string'||typeof email!=='string'||typeof phone!=='string'||typeof password!=='string'||!fullName.trim()||!email.trim()||!/^\d{10}$/.test(phone)||password.length<10||password.length>72) {
       return NextResponse.json(
         { error: 'Please provide all required fields' },
         { status: 400 }
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email:email.trim().toLowerCase() });
 
     if (existingUser) {
       return NextResponse.json(
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     // Create new user
     const user = await User.create({
       fullName,
-      email,
+      email:email.trim().toLowerCase(),
       phone,
       password,
     });
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to register user' },
+      { error: 'Failed to register user' },
       { status: 500 }
     );
   }

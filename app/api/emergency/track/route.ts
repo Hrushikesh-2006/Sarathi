@@ -1,103 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
-import Driver from '@/models/Driver';
 import EmergencyTrip from '@/models/EmergencyTrip';
-import User from '@/models/User';
-
-export async function GET(request: NextRequest) {
-  try {
-    await connectDB();
-    const searchParams = new URL(request.url).searchParams;
-    const phone = searchParams.get('phone');
-    const tripId = searchParams.get('tripId');
-
-    if (!phone && !tripId) {
-      return NextResponse.json({ error: 'phone or tripId is required.' }, { status: 400 });
-    }
-
-    let trip = null;
-
-    if (tripId) {
-      trip = await EmergencyTrip.findById(tripId).lean();
-    } else if (phone) {
-      const user = await User.findOne({ phone }).lean();
-      if (!user) {
-        return NextResponse.json({ error: 'No SOS found for this phone.' }, { status: 404 });
-      }
-      trip = await EmergencyTrip.findOne({
-        userId: user._id,
-        status: { $in: ['assigned', 'accepted', 'in-progress', 'pending'] },
-      })
-        .sort({ createdAt: -1 })
-        .lean();
-    }
-
-    if (!trip) {
-      return NextResponse.json({ error: 'No active SOS trip found.' }, { status: 404 });
-    }
-
-    const [user, driver] = await Promise.all([
-      trip.userId ? User.findById(trip.userId).select('fullName phone').lean() : null,
-      trip.driverId ? Driver.findById(trip.driverId).select('fullName phone vehicleNumber currentLocation').lean() : null,
-    ]);
-
-    const pickupLat = trip.pickupLocation?.latitude;
-    const pickupLng = trip.pickupLocation?.longitude;
-    const dropLat = trip.dropoffLocation?.latitude;
-    const dropLng = trip.dropoffLocation?.longitude;
-    const driverLat = driver?.currentLocation?.coordinates?.[1];
-    const driverLng = driver?.currentLocation?.coordinates?.[0];
-
-    return NextResponse.json({
-      success: true,
-      trip: {
-        id: trip._id,
-        status: trip.status,
-        emergencyType: trip.emergencyType,
-        estimatedTime: trip.estimatedTime,
-        hospitalName: trip.hospitalName,
-        policeStationName: trip.policeStationName,
-        user,
-        pickupLocation: trip.pickupLocation,
-        dropoffLocation: trip.dropoffLocation,
-        pickupMapUrl:
-          typeof pickupLat === 'number' && typeof pickupLng === 'number'
-            ? `https://www.google.com/maps?q=${pickupLat},${pickupLng}`
-            : null,
-        hospitalMapUrl:
-          typeof dropLat === 'number' && typeof dropLng === 'number'
-            ? `https://www.google.com/maps?q=${dropLat},${dropLng}`
-            : null,
-      },
-      driver: driver
-        ? {
-            id: driver._id,
-            fullName: driver.fullName,
-            phone: driver.phone,
-            vehicleNumber: driver.vehicleNumber,
-            currentLocation:
-              typeof driverLat === 'number' && typeof driverLng === 'number'
-                ? {
-                    latitude: driverLat,
-                    longitude: driverLng,
-                    mapUrl: `https://www.google.com/maps?q=${driverLat},${driverLng}`,
-                  }
-                : null,
-          }
-        : null,
-      message:
-        trip.status === 'accepted'
-          ? 'Driver reached hospital.'
-          : trip.status === 'in-progress'
-            ? 'Driver reached your pickup location.'
-            : trip.status === 'completed'
-              ? 'Trip completed successfully.'
-          : trip.status === 'assigned'
-            ? 'Driver has been assigned and is on the way.'
-            : 'SOS request is being processed.',
-    });
-  } catch (error) {
-    console.error('Failed to track emergency:', error);
-    return NextResponse.json({ error: 'Failed to track SOS.' }, { status: 500 });
-  }
+import Driver from '@/models/Driver';
+import {session,denied} from '@/lib/session';
+import {SEARCH_MS} from '@/lib/sos-matching';
+import {validLocation} from '@/lib/dispatch';
+type TrackTrip={_id:unknown;status:string;driverId?:string;emergencyType:string;sosRequestedAt?:Date;offeredDriverId?:string;offerExpiresAt?:Date;pickupAcceptedAt?:Date;patientPickedUpAt?:Date;pickupEtaMinutes?:number;pickupEtaUpdatedAt?:Date;estimatedTime?:number;etaUpdatedAt?:Date;alertsQueuedAt?:Date;hospitalName?:string;pickupDriverLocation?:{latitude:number;longitude:number;updatedAt:Date}};
+export async function GET(request:NextRequest){
+ const actor=session(request);if(!actor||!['guest','user'].includes(actor.role))return denied();
+ try{
+  await connectDB();const id=request.nextUrl.searchParams.get('tripId');const query=actor.role==='guest'?{_id:actor.id}:{userId:actor.id,...(id?{_id:id}:{})};
+  if(actor.role==='guest'&&id&&id!==actor.id)return denied();
+  const trip=await EmergencyTrip.findOne(query).sort({createdAt:-1}).lean<TrackTrip>();
+  if(!trip)return NextResponse.json({error:'No request associated with this session.'},{status:404});
+  const active=['accepted','in-progress','assigned'].includes(trip.status),pickup=!!trip.pickupAcceptedAt&&!trip.patientPickedUpAt&&trip.status==='accepted';
+  const driver=active&&trip.driverId?await Driver.findById(trip.driverId).select('fullName phone vehicleNumber vehicleType').lean():null;
+  const loc=trip.pickupDriverLocation,locationFresh=active&&loc?.updatedAt&&Date.now()-loc.updatedAt.getTime()<=120000&&validLocation(loc.latitude,loc.longitude);
+  const etaDate=pickup?trip.pickupEtaUpdatedAt:trip.etaUpdatedAt;
+  const eta=active&&etaDate&&Date.now()-etaDate.getTime()<=120000?(pickup?trip.pickupEtaMinutes:trip.estimatedTime)??null:null;
+  const state=trip.status==='pending'?(trip.offeredDriverId&&trip.offerExpiresAt&&trip.offerExpiresAt>new Date()?'offer_pending':trip.sosRequestedAt&&Date.now()-trip.sosRequestedAt.getTime()>SEARCH_MS?'no_driver':'searching'):pickup?'en_route_pickup':trip.status==='in-progress'?'en_route_hospital':trip.status;
+  const messages:Record<string,string>={offer_pending:'Awaiting driver acceptance. No ambulance confirmed.',searching:'Searching for a nearby verified available ambulance.',no_driver:'No crew accepted within the search window. Call 112 for immediate help.',en_route_pickup:'Ambulance crew accepted; heading to your pickup location.',en_route_hospital:'Pickup confirmed; travelling to the receiving facility.',completed:'Crew reported handover complete.',cancelled:'Request cancelled; contact emergency control if help is still needed.',assigned:'Assignment recorded; acceptance not confirmed.'};
+  return NextResponse.json({success:true,trip:{id:String(trip._id),status:trip.status,stage:state,emergencyType:trip.emergencyType,estimatedTime:eta,etaKind:pickup?'pickup':trip.patientPickedUpAt?'hospital':null,etaUpdatedAt:etaDate??null,hospitalName:trip.alertsQueuedAt?trip.hospitalName:null},driver:driver?{fullName:driver.fullName,phone:driver.phone,vehicleNumber:driver.vehicleNumber,vehicleType:driver.vehicleType,currentLocation:locationFresh?{latitude:loc!.latitude,longitude:loc!.longitude,mapUrl:'https://www.google.com/maps?q='+loc!.latitude+','+loc!.longitude,updatedAt:loc!.updatedAt}:null}:null,message:messages[state]||'Trip status: '+trip.status},{headers:{'Cache-Control':'no-store'}});
+ }catch{return NextResponse.json({error:'Tracking unavailable.'},{status:503});}
 }

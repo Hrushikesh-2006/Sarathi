@@ -1,3 +1,4 @@
+import {session,denied} from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -18,6 +19,7 @@ function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: num
 }
 
 export async function POST(request: NextRequest) {
+  const actor=session(request,'hospital');if(!actor)return denied();
   try {
     await connectDB();
     const body = await request.json();
@@ -28,12 +30,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'tripId is required.' }, { status: 400 });
     }
 
-    const trip = await EmergencyTrip.findById(tripId);
+    const trip = await EmergencyTrip.findOne({_id:tripId,hospitalId:actor.id,status:"pending"});
+    if(trip?.sosRequestedAt)return NextResponse.json({error:"SOS uses driver acceptance. Do not override a pending offer."},{status:409});
     if (!trip) {
       return NextResponse.json({ error: 'Trip not found.' }, { status: 404 });
     }
 
-    let driver = requestedDriverId ? await Driver.findById(requestedDriverId) : null;
+    let driver = requestedDriverId ? await Driver.findOne({_id:requestedDriverId,verified:true}) : null;
 
     if (driver && !driver.isAvailable) {
       return NextResponse.json({ error: 'Requested driver is not available.' }, { status: 409 });
@@ -45,7 +48,7 @@ export async function POST(request: NextRequest) {
       }
 
       const availableDrivers = await Driver.find({
-        isAvailable: true,
+        isAvailable: true,verified:true,presenceUpdatedAt:{$gte:new Date(Date.now()-10*60*1000)},
         'currentLocation.coordinates.0': { $exists: true },
         'currentLocation.coordinates.1': { $exists: true },
       });
@@ -68,13 +71,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    trip.driverId = driver._id;
-    trip.status = 'assigned';
-    await trip.save();
-
-    driver.isAvailable = false;
-    await driver.save();
-
+    const reserved=await Driver.findOneAndUpdate({_id:driver._id,isAvailable:true,verified:true,presenceUpdatedAt:{$gte:new Date(Date.now()-10*60*1000)}},{$set:{isAvailable:false}},{new:true});
+    if(!reserved)return NextResponse.json({error:'Driver no longer available.'},{status:409});
+    const assigned=await EmergencyTrip.findOneAndUpdate({_id:tripId,hospitalId:actor.id,status:'pending'},{$set:{driverId:driver._id,status:'assigned',dispatchKey:String(driver._id)}},{new:true});
+    if(!assigned){await Driver.updateOne({_id:driver._id},{$set:{isAvailable:true}});return NextResponse.json({error:'Trip already changed.'},{status:409});}
+    trip.driverId=driver._id;trip.status='assigned';
     return NextResponse.json({
       success: true,
       message: 'Driver assigned successfully.',

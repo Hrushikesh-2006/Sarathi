@@ -53,7 +53,7 @@ MONGODB_URI=
 **Add your MongoDB URL after the `=` sign. For example:**
 
 ```dotenv
-MONGODB_URI=mongodb+srv://youruser:yourpassword@cluster0.abc123.mongodb.net/sarathi?retryWrites=true&w=majority
+MONGODB_URI=<your-private-MongoDB-connection-string>
 ```
 
 ---

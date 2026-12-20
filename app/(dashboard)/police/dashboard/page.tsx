@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {priorityRank} from '@/lib/dispatch';
 import { AlertTriangle, ExternalLink, Siren, TrafficCone } from 'lucide-react';
 
 type PoliceSession = {
@@ -17,7 +18,10 @@ type PoliceAlert = {
   id: string;
   status: string;
   emergencyType: string;
+  priority?: string;
+  acknowledged?: boolean;
   etaMinutes: number | null;
+  etaUpdatedAt?: string|null;
   policeAlertMessage: string | null;
   policeAlertMeta: {
     routeDistanceKm: number;
@@ -30,7 +34,7 @@ type PoliceAlert = {
   } | null;
   hospitalName: string | null;
   user: { fullName: string; phone: string } | null;
-  driver: { fullName: string; phone: string; vehicleNumber: string; liveMapUrl: string | null } | null;
+  driver: { fullName: string; phone: string; vehicleNumber: string; vehicleType?:string; liveMapUrl: string | null } | null;
   createdAt: string;
 };
 
@@ -74,7 +78,7 @@ export default function PoliceDashboardPage() {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    // Preserve cards while refreshing.
     setError('');
     try {
       const response = await fetch(`/api/police/alerts?stationId=${encodeURIComponent(station.id)}`, {
@@ -110,17 +114,19 @@ export default function PoliceDashboardPage() {
     [alerts]
   );
 
-  function logout() {
+  async function acknowledge(id:string){try{const r=await fetch('/api/police/alerts',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({tripId:id})});if(!r.ok)throw Error('Could not acknowledge');await fetchAlerts();}catch(e){setError(String(e));}}
+  async function logout() {
+    await fetch('/api/auth/logout',{method:'POST'});
     localStorage.removeItem('currentPoliceStation');
     window.location.href = '/police-login';
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white p-4 md:p-8">
+    <div className="ops-shell min-h-screen p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-4xl font-black">Police Green Corridor Dashboard</h1>
+            <h1 className="text-4xl font-black">Police Traffic coordination desk</h1>
             <p className="text-slate-300">
               {station?.name} | {station?.jurisdiction}
             </p>
@@ -159,14 +165,15 @@ export default function PoliceDashboardPage() {
         )}
 
         <div className="space-y-4">
-          {alerts.map((alert) => (
+          {[...alerts].sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority)).map((alert) => (
             <div key={alert.id} className="rounded-xl border border-slate-700 bg-slate-800/80 p-5 space-y-4">
+              <div className="flex gap-2 items-center flex-wrap"><span className="ops-notice">Priority: {alert.priority||"unknown"}</span><button disabled={alert.acknowledged||!["assigned","accepted","in-progress"].includes(alert.status)} className="ops-primary" onClick={()=>acknowledge(alert.id)}>{alert.acknowledged?"Acknowledged":"Acknowledge request"}</button><span className="ops-muted text-xs">Not a confirmed corridor or signal override.</span></div>
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                 <div>
                   <p className="text-xs text-slate-400">Alert ID</p>
-                  <p className="font-semibold">{alert.id}</p>
+                  <p className="font-semibold break-all">{alert.id}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="px-2 py-1 text-xs rounded bg-red-900/40 border border-red-700 text-red-200 uppercase">
                     {alert.emergencyType}
                   </span>
@@ -180,14 +187,12 @@ export default function PoliceDashboardPage() {
                 <div className="bg-slate-900/60 border border-slate-700 rounded-lg p-3">
                   <p className="text-slate-400 text-xs mb-1">Driver & Vehicle</p>
                   <p>{alert.driver?.fullName ?? 'N/A'}</p>
-                  <p>{alert.driver?.vehicleNumber ?? 'N/A'}</p>
-                  <p>{alert.driver?.phone ?? 'N/A'}</p>
+                  <p>{alert.driver?.vehicleNumber ?? 'N/A'} {alert.driver?.vehicleType&&'('+alert.driver.vehicleType+')'}</p>
+                  
                 </div>
                 <div className="bg-slate-900/60 border border-slate-700 rounded-lg p-3">
-                  <p className="text-slate-400 text-xs mb-1">Patient</p>
-                  <p>{alert.user?.fullName ?? 'N/A'}</p>
-                  <p>{alert.user?.phone ?? 'N/A'}</p>
-                  <p>ETA: {alert.etaMinutes ?? 'N/A'} min</p>
+                  <p className="text-slate-400 text-xs mb-1">Journey estimate</p>
+                  <p>ETA: {alert.etaMinutes===null?'Unknown':alert.etaMinutes+' min'}</p><p className="ops-muted text-xs">{alert.etaUpdatedAt?new Date(alert.etaUpdatedAt).toLocaleTimeString():'No verified route estimate'}</p>
                 </div>
                 <div className="bg-slate-900/60 border border-slate-700 rounded-lg p-3">
                   <p className="text-slate-400 text-xs mb-1">Destination</p>

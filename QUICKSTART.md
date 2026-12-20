@@ -1,38 +1,25 @@
-# SARATHI Quick Start
+# SARATHI quick start (Windows)
 
-## 1. Install
-```bash
-npm install
+Use Node.js 22 or newer, then open the project folder in VS Code's PowerShell terminal.
+
+```powershell
+npm ci
+npm run demo
 ```
 
-## 2. Configure environment (`.env.local`)
-```env
-NEXT_PUBLIC_GOOGLE_MAPS_KEY=your_google_maps_api_key
-GROQ_API_KEY=your_groq_api_key
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/sarathi-emergency?retryWrites=true&w=majority&appName=Cluster0
-```
+Open http://localhost:3000. The first run may download a MongoDB binary. The
+terminal prints a random password and four synthetic account names. Use
+separate browser profiles to test the ambulance, public, hospital and police
+roles together; on the driver dashboard, go available with location permission.
+The demo uses an isolated database and does not contact real emergency services.
 
-## 3. Seed database
-```bash
-npx tsx scripts/seed-db.ts
-```
+For your own persistent local development, stop the demo with Ctrl+C and
+run `npm run dev`. Missing MongoDB configuration starts an isolated local
+MongoDB with data in ignored `.sarathi-local/db`; missing session secret
+is generated locally. Real institutions need administrator provisioning.
 
-## 4. Run app
-```bash
-npm run dev
-```
-
-## 5. Core routes to test
-- `/public-sos`
-- `/driver-login`
-- `/driver/dashboard`
-- `/driver/active-route`
-- `/hospital-login`
-- `/hospital/dashboard`
-- `/police-login`
-- `/police/dashboard`
-
-## 6. Build check
-```bash
-npm run build
-```
+Optional live provider configuration: create `.env.local` from `.env.example`
+only if the file does not already exist. Enter rotated Google OAuth and Maps
+credentials locally. See DEPLOYMENT.md for complete instructions. Never share
+or commit credentials. Google and SMS require actual provider setup. For
+real emergencies call 112; this app is not a certified dispatch service.

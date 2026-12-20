@@ -245,3 +245,96 @@ select {
     @apply text-sm;
   }
 }
+
+/* SARATHI operations — original light healthcare workspace */
+.ops-shell { background:#f3f7f7; color:#172e38; font-family:system-ui,sans-serif; }
+.ops-shell h1,.ops-shell h2,.ops-shell h3,.ops-shell .text-white {color:#142e36}
+.ops-shell .text-orange-200,.ops-shell .text-slate-300,.ops-shell .text-slate-400,.ops-shell .text-white\/80 {color:#506a73}
+.ops-shell .bg-slate-800,.ops-shell .bg-slate-800\/80,.ops-shell .bg-slate-900,.ops-shell .bg-black\/30 {background:white;border-color:#d9e5e7;box-shadow:0 5px 20px #193c4410;}
+.ops-shell .border-slate-700,.ops-shell .border-orange-500\/40 {border-color:#d9e5e7}
+.ops-shell button.bg-red-600,.ops-shell button.bg-emerald-600,.ops-shell button.bg-blue-600 {color:#fff}
+.ops-panel {background:white;border:1px solid #d8e5e6;border-radius:18px;padding:22px;box-shadow:0 6px 22px #183f4610}
+.ops-muted {color:#53717a}
+.ops-icon {display:grid;place-items:center;background:#dff1ed;color:#087c70;padding:12px;border-radius:14px}
+.ops-label {font-size:14px;font-weight:600;color:#183a43}
+.ops-input {display:block;width:100%;border:1px solid #b7cdd0;background:#fff;color:#18363e;border-radius:10px;padding:12px;margin-top:6px}
+.ops-primary,.ops-secondary {display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 16px;font-weight:650;text-decoration:none}
+.ops-primary {background:#087f73;color:white!important}
+.ops-primary:disabled {opacity:.5;cursor:not-allowed}
+.ops-secondary {border:1px solid #bacfd1;color:#21434b;background:white}
+.ops-choice {display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #d9e8e7;border-radius:12px}
+.ops-notice {display:flex;align-items:center;gap:8px;background:#e9f7f3;color:#176b60;border-radius:10px;padding:10px 12px;font-size:13px}
+.sarathi-home {background:#f5f8f7;color:#142e36;min-height:100vh}
+.home-inner {max-width:1240px;margin:auto;padding:0 28px 52px}
+.home-hero {display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:64px;padding:64px 0 48px}
+.home-kicker {display:inline-flex;align-items:center;gap:7px;color:#087f73;font-weight:700;letter-spacing:.1em;font-size:12px;margin-bottom:20px}
+.home-hero h1 {font-size:clamp(45px,5.5vw,82px);font-weight:800;letter-spacing:-.055em;line-height:.99;color:#113a40}
+.home-lead {color:#4b6971;font-size:19px;line-height:1.6;max-width:550px;margin-top:24px}
+.home-actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.home-danger,.home-secondary {display:inline-flex;gap:10px;align-items:center;justify-content:center;padding:15px 20px;border-radius:11px;font-weight:700}
+.home-danger {background:#b91f39;color:white}.home-secondary {color:#11675c;background:white;border:1px solid #c5dad7}.home-footnote {font-size:13px;color:#637b82;line-height:1.5;margin-top:18px}.home-footnote a {color:#a61c32;font-weight:700}
+.home-visual {padding:26px;background:#fff;border:1px solid #d7e5e3;border-radius:24px;box-shadow:0 18px 70px #123b3614}
+.home-visual-header {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:28px;color:#263f47;font-weight:700}
+.home-visual-header>span:first-child {display:flex;align-items:center;gap:8px}
+.home-chip {font-size:12px;padding:6px 10px;border-radius:20px;background:#e8f5ef;color:#227567}
+.home-step {display:flex;gap:14px;align-items:center;padding:11px 13px;background:#f6faf9;border-radius:13px;border:1px solid #e2eeec}
+.home-step i {background:#dff2ed;color:#0b7d70;padding:12px;border-radius:12px}.home-step p {font-size:13px;color:#637b82;margin-top:2px}.home-connector {height:14px;border-left:2px dashed #a9cec5;margin-left:38px}
+.home-workspaces h2,.home-help h2 {font-size:26px;font-weight:750;letter-spacing:-.03em}.home-role-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}.home-role {background:white;border:1px solid #d7e5e3;border-radius:18px;padding:24px;display:flex;flex-direction:column}.home-role-icon {color:#087f73;background:#e4f3ee;padding:12px;border-radius:12px;align-self:flex-start}.home-role h3 {font-size:20px;font-weight:750;margin-top:15px}.home-role p {color:#5b747b;margin:8px 0 18px;line-height:1.55;flex:1}.home-role a {display:flex;justify-content:space-between;color:#087f73;font-weight:700;border-top:1px solid #e4edeb;padding-top:15px}.home-help {background:#e4f1ee;border-radius:18px;padding:25px;display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:24px}.home-help p {color:#4d6c70;margin-top:6px}
+@media(max-width:800px){.home-hero{grid-template-columns:1fr;gap:30px;padding:35px 0}.home-role-grid{grid-template-columns:1fr}.home-help{align-items:flex-start;flex-direction:column}.home-inner{padding:0 18px 32px}}
+
+/* Operational surfaces: keep alerts readable at ambulance-phone widths. */
+.ops-shell .bg-slate-900\/60,.ops-shell .bg-slate-900\/70,.ops-shell .bg-slate-800\/60 {background:#edf5f5;border-color:#d9e5e7;color:#172e38;}
+.ops-shell .text-amber-300 {color:#8b520b}
+.ops-shell .bg-red-900\/40,.ops-shell .bg-red-900\/30 {background:#fff0ef;color:#a92424;border-color:#f3c5c5}
+.ops-shell .text-red-200 {color:#a92424}
+.ops-shell .bg-blue-900\/40 {background:#e7f2fb;color:#14578b;border-color:#c7ddef}
+.ops-shell .text-blue-200 {color:#14578b}
+.ops-shell pre,.ops-shell .ops-panel,.ops-shell .ops-choice {overflow-wrap:anywhere;min-width:0}
+.ops-shell pre {white-space:pre-wrap}
+.ops-shell input:focus-visible,.ops-shell button:focus-visible,.ops-shell a:focus-visible,.ops-shell select:focus-visible {outline:3px solid #37aaa0;outline-offset:2px}
+@media(max-width:480px){.ops-panel{padding:16px}.ops-shell h1{font-size:1.75rem;line-height:1.15}.ops-shell .ops-primary,.ops-shell .ops-secondary{min-height:44px}}
+
+
+/* Let emergency case identifiers, long institution names and form controls
+   shrink inside grid/flex tracks without clipping operational information. */
+.ops-shell {min-width:0; overflow-wrap:anywhere}
+.ops-shell .grid > *, .ops-shell .flex > * {min-width:0}
+.ops-shell input, .ops-shell select, .ops-shell textarea {min-width:0;max-width:100%}
+.ops-shell button, .ops-shell a {max-width:100%;white-space:normal}
+.ops-shell svg {flex-shrink:0}
+.ops-shell .ops-label {display:block;min-width:0}
+
+
+/* Responsive layouts: preserve content rather than hide horizontal overflow. */
+body {overflow-wrap:anywhere}
+main, section, form, .grid > *, .flex > * {min-width:0}
+img, video, canvas {max-width:100%;height:auto}
+input, textarea, select {max-width:100%;min-width:0}
+button, a {overflow-wrap:anywhere}
+pre {max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.home-hero > *, .home-role-grid > * {min-width:0}
+.home-visual-header {flex-wrap:wrap}
+.home-step i {flex-shrink:0}
+.home-hero h1 {font-size:clamp(36px,5.5vw,82px)}
+@media(max-width:480px) {
+ .home-inner {padding:0 14px 24px}
+ .home-visual {padding:16px}
+ .home-role {padding:18px}
+ .home-actions > a {width:100%}
+ .ops-panel {padding:14px}
+ .ops-shell button, .ops-shell a.ops-primary, .ops-shell a.ops-secondary {min-height:44px}
+ .ops-shell .ops-choice {padding:12px}
+}
+
+/* Native menu text must remain visible on Windows Chromium and mobile. */
+select {color-scheme:dark}
+select option {background:#182c35;color:#f5f8fa}
+.ops-shell select {color-scheme:light;background:#fff;color:#18363e}
+.ops-shell select option {background:#fff;color:#18363e}
+.ops-shell .text-emerald-300 {color:#087268}
+.ops-shell .text-blue-300,.ops-shell .text-cyan-300 {color:#155b91}
+.ops-shell .text-amber-100\/90 {color:#80510b}
+.ops-shell .bg-slate-950 {background:#fff;color:#172e38;border-color:#b7cdd0}
+.ops-shell .bg-slate-950 input {color:#18363e;background:transparent;border-color:transparent}
+.ops-shell .bg-slate-950 input::placeholder {color:#718891}
+.ops-shell button.bg-red-600,.ops-shell button.bg-blue-600 {color:#fff}

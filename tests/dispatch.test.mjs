@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validLocation,km,specialtyMatches,messages,travelEstimate } from '../lib/dispatch.ts';
+test('validate GPS and distance',()=>{assert.equal(validLocation(17.4,78.4),true);assert.equal(validLocation(100,78),false);assert.equal(validLocation('17',78),false);assert.equal(km(17,78,17,78),0)});
+test('no specialty fallback',()=>{assert.equal(specialtyMatches('stroke',['Cardiology']),false);assert.equal(specialtyMatches('stroke',['Neurology']),true)});
+test('queue privacy and unknown route ETA',()=>{const m=messages({tripId:'test',type:'stroke',priority:'critical',vehicle:'TEST',vehicleType:'BLS',driver:'Example Crew',destination:'Receiving facility',eta:null,lat:17,lng:78});assert.match(m.hospital,/stroke/);assert.match(m.hospital,/Unknown/);assert.doesNotMatch(m.police,/stroke|Example Crew|Patient Contact/);assert.match(m.police,/no signal control/);});
+test('no route key means no fabricated estimate',async()=>{const old=process.env.GOOGLE_MAPS_SERVER_KEY;delete process.env.GOOGLE_MAPS_SERVER_KEY;try{assert.equal(await travelEstimate({lat:17,lng:78},{lat:18,lng:79}),null)}finally{if(old)process.env.GOOGLE_MAPS_SERVER_KEY=old}});
+import {effectivePriority,priorityRank,validCapacity} from '../lib/dispatch.ts';
+test('organ coordination is top priority and maternity matches only relevant specialties',()=>{assert.equal(effectivePriority('organ_transport','routine'),'critical');assert.equal(effectivePriority('maternity','urgent'),'urgent');assert.equal(specialtyMatches('organ_transport',['General']),false);assert.equal(specialtyMatches('organ_transport',['Transplant Centre']),true);assert.equal(specialtyMatches('maternity',['Obstetrics']),true);assert.ok(priorityRank('critical')<priorityRank('urgent'));});
+test('bed totals are validated',()=>{assert.equal(validCapacity(50,20),true);assert.equal(validCapacity(50,51),false);assert.equal(validCapacity(50,-1),false);assert.equal(validCapacity(50,2.5),false);assert.equal(validCapacity('50',20),false);});
+test('route provider duration is reflected in both messages (mocked provider only)',async()=>{const previous=process.env.GOOGLE_MAPS_SERVER_KEY,original=globalThis.fetch;process.env.GOOGLE_MAPS_SERVER_KEY='TEST_ONLY_NOT_A_REAL_KEY';globalThis.fetch=async()=>new Response(JSON.stringify({routes:[{duration:'720s',distanceMeters:4200}]}),{status:200});try{const result=await travelEstimate({lat:17,lng:78},{lat:18,lng:79});assert.equal(result.eta,12);const m=messages({tripId:'fixture',type:'maternity',priority:'urgent',vehicle:'TEST',vehicleType:'ALS',driver:'Fixture Crew',destination:'Fixture',eta:result.eta,lat:17,lng:78});assert.match(m.hospital,/ETA: 12 min/);assert.match(m.police,/ETA: 12 min/);}finally{globalThis.fetch=original;if(previous)process.env.GOOGLE_MAPS_SERVER_KEY=previous;else delete process.env.GOOGLE_MAPS_SERVER_KEY}});
+import {rankFacilities} from '../lib/dispatch.ts';
+test('Haversine recommends nearest specialty hospital with fresh positive beds',()=>{
+ const now=Date.now(),base={dispatchEnabled:true,isEmergencyAvailable:true,capacityUpdatedAt:new Date(now),bedCountUpdatedAt:new Date(now),latitude:17.4,longitude:78.4,specialties:['Obstetrics'],bedsAvailable:5,totalBeds:20};
+ const data=[{...base,id:'zero',latitude:17.401,bedsAvailable:0},{...base,id:'stale',latitude:17.402,bedCountUpdatedAt:new Date(now-31*60000)},{...base,id:'wrong',latitude:17.403,specialties:['Cardiology']},{...base,id:'far',latitude:17.44},{...base,id:'near',latitude:17.41}];
+ assert.deepEqual(rankFacilities(data,'maternity',17.4,78.4,now).map(x=>x.h.id),['near','far']);
+ assert.equal(rankFacilities(data,'maternity',17.4,78.4,now+31*60000).length,0);
+});

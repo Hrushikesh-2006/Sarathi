@@ -1,4 +1,6 @@
 'use client';
+import GoogleSignIn from '@/components/shared/GoogleSignIn';
+import {MapComponent} from '@/components/map/MapComponent';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, BellRing, Loader2, MapPin, Phone } from 'lucide-react';
@@ -9,7 +11,7 @@ type SosResponse = {
   success: boolean;
   tripId: string;
   status: string;
-  etaMinutes: number;
+  etaMinutes: number | null;
   message?: string;
   hospital?: {
     name: string;
@@ -38,7 +40,10 @@ type TrackResponse = {
     id: string;
     status: string;
     emergencyType: string;
-    estimatedTime?: number;
+    estimatedTime?: number|null;
+    stage?:string;
+    etaKind?:string|null;
+    etaUpdatedAt?:string|null;
     hospitalName?: string;
     policeStationName?: string;
     pickupMapUrl?: string;
@@ -50,6 +55,9 @@ type TrackResponse = {
     vehicleNumber: string;
     currentLocation?: {
       mapUrl: string;
+      latitude: number;
+      longitude: number;
+      updatedAt: string;
     } | null;
   } | null;
 };
@@ -61,6 +69,9 @@ export default function PublicSosPage() {
   const { t } = useI18n();
   const { location, error: locationError, isLoading: locationLoading } = useLocation();
   const [phone, setPhone] = useState('');
+  const [concern,setConcern]=useState('medical');
+  const [canLinkGoogle,setCanLinkGoogle]=useState(false);
+  useEffect(()=>{fetch('/api/auth/session',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>setCanLinkGoogle(d?.role==='user')).catch(()=>{});},[]);
   const [loading, setLoading] = useState(false);
   const [trackLoading, setTrackLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,21 +96,23 @@ export default function PublicSosPage() {
 
     const interval = setInterval(async () => {
       try {
-        const response = await fetch(`/api/emergency/track?tripId=${activeTripId}`);
+        await fetch("/api/emergency/match",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tripId:activeTripId})});
+        const response = await fetch(`/api/emergency/track?tripId=${activeTripId}`,{cache:"no-store"});
         const data = (await response.json()) as TrackResponse | { error?: string };
         if (response.ok && 'success' in data && data.success) {
           setTrackResult(data);
-        }
+          setTrackError(null);
+        } else { setTrackError('Tracking unavailable. Last displayed information may be stale.'); }
       } catch {
-        // Silent polling failure for demo stability.
+        setTrackError("Tracking connection lost. Last displayed info may be stale. Call 112 for immediate help.");
       }
-    }, 8000);
+    }, 5000);
 
     return () => clearInterval(interval);
   }, [result?.tripId, trackResult?.trip.id]);
 
   const canSend = useMemo(
-    () => phone.trim().length >= 10 && Boolean(location) && !loading,
+    () => /^\d{10}$/.test(phone.replace(/\D/g,"").replace(/^91(?=\d{10}$)/,"")) && Boolean(location) && !loading,
     [phone, location, loading]
   );
 
@@ -129,7 +142,7 @@ export default function PublicSosPage() {
 
       const registration = await navigator.serviceWorker.ready;
       await registration.showNotification('SARATHI Quick SOS', {
-        body: 'Tap notification action to open SOS quickly from lock screen.',
+        body: 'Tap this notification to open SOS. It does not automatically dispatch help.',
         icon: '/favicon.ico',
         badge: '/favicon.ico',
         requireInteraction: true,
@@ -156,8 +169,8 @@ export default function PublicSosPage() {
       return;
     }
 
-    const normalizedPhone = phone.replace(/[^\d+]/g, '').trim();
-    if (normalizedPhone.length < 10) {
+    const normalizedPhone = phone.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
+    if (!/^\d{10}$/.test(normalizedPhone)) {
       setError('Enter a valid phone number.');
       return;
     }
@@ -173,7 +186,7 @@ export default function PublicSosPage() {
           phone: normalizedPhone,
           latitude: location.latitude,
           longitude: location.longitude,
-          emergencyType: 'medical',
+          emergencyType: concern,
         }),
       });
 
@@ -208,12 +221,10 @@ export default function PublicSosPage() {
     setTrackError(null);
     setTrackLoading(true);
     try {
-      const normalizedPhone = trackPhone.replace(/[^\d+]/g, '').trim();
-      if (normalizedPhone.length < 10) {
-        throw new Error('Enter a valid phone number to track.');
-      }
+      
+      // Tracking is authorized by the signed session, not phone number.
 
-      const response = await fetch(`/api/emergency/track?phone=${encodeURIComponent(normalizedPhone)}`);
+      const response = await fetch('/api/emergency/track');
       const data = (await response.json()) as TrackResponse | { error?: string };
       if (!response.ok || !('success' in data && data.success)) {
         const message = 'error' in data && data.error ? data.error : 'Failed to track SOS.';
@@ -230,12 +241,12 @@ export default function PublicSosPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white px-4 py-10">
+    <div className="ops-shell min-h-screen px-4 py-10">
       <div className="max-w-xl mx-auto">
         <div className="rounded-2xl border border-red-500/30 bg-slate-900/70 p-6 md:p-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="h-12 w-12 rounded-xl bg-red-600 flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6" />
+              <AlertTriangle className="h-6 w-6 text-white" />
             </div>
             <div>
               <h1 className="text-2xl font-black">{t('sos.title')}</h1>
@@ -243,6 +254,7 @@ export default function PublicSosPage() {
             </div>
           </div>
 
+          {canLinkGoogle&&<GoogleSignIn role="user" link/>}
           <form onSubmit={handleSubmit} className="space-y-4">
             <label className="block">
               <span className="text-sm text-slate-300">{t('sos.phone')}</span>
@@ -260,6 +272,7 @@ export default function PublicSosPage() {
               </div>
             </label>
 
+            <label className="block text-sm">Reported emergency<select className="ops-input" value={concern} onChange={e=>setConcern(e.target.value)}><option value="medical">General medical</option><option value="maternity">Maternity / labour pains</option><option value="heart_attack">Cardiac concern</option><option value="stroke">Stroke concern</option><option value="trauma">Trauma / accident</option><option value="burn">Burn injury</option><option value="pediatric">Pediatric emergency</option></select></label>
             <div className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-300 flex items-center gap-2">
               <MapPin className="h-4 w-4" />
               {locationLoading && 'Detecting live location...'}
@@ -290,9 +303,9 @@ export default function PublicSosPage() {
               className="w-full rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 transition-colors inline-flex items-center justify-center gap-2"
             >
               <BellRing className="h-4 w-4" />
-              {quickActionEnabled ? 'Quick SOS Action Enabled' : 'Enable Lock-Screen Quick SOS'}
+              {quickActionEnabled ? 'SOS notification created' : 'Enable Notification SOS shortcut'}
             </button>
-            <p className="mt-2 text-xs text-amber-100/90">
+            <p className="mt-2 text-xs text-amber-900">
               Best support is on Android Chrome after installing as app (PWA).
             </p>
             {quickActionError && (
@@ -306,12 +319,12 @@ export default function PublicSosPage() {
             </div>
           )}
 
-          {result && (
+          {result && !trackResult && (
             <div className="mt-4 rounded-lg border border-emerald-600/50 bg-emerald-950/20 p-4 text-sm space-y-2">
-              <p className="font-semibold text-emerald-300">Request recorded — dispatch is not confirmed. For a real emergency call 112 or 108.</p>
+              <p className="font-semibold text-emerald-300">Request recorded — dispatch is not confirmed. For a real emergency call 112.</p>
               <p>Trip ID: {result.tripId}</p>
               <p>Status: {result.status}</p>
-              <p>ETA: {result.etaMinutes} min</p>
+              <p>ETA: {result.etaMinutes===null?"Not available":result.etaMinutes+" min"}</p>
               {result.driver && <p>Driver: {result.driver.fullName} ({result.driver.phone})</p>}
               {result.hospital && <p>Hospital: {result.hospital.name}</p>}
               {result.policeStation && <p>Police: {result.policeStation.name}</p>}
@@ -326,17 +339,7 @@ export default function PublicSosPage() {
           <div className="mt-6 border-t border-slate-700 pt-6">
             <h2 className="text-lg font-bold mb-2">{t('sos.trackTitle')}</h2>
             <form onSubmit={handleTrackExistingSos} className="space-y-3">
-              <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-3">
-                <Phone className="h-4 w-4 text-slate-400" />
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  placeholder="Enter same phone number"
-                  value={trackPhone}
-                  onChange={(event) => setTrackPhone(event.target.value)}
-                  className="w-full bg-transparent outline-none text-base"
-                />
-              </div>
+              
               <button
                 type="submit"
                 disabled={trackLoading}
@@ -354,11 +357,12 @@ export default function PublicSosPage() {
 
             {trackResult && (
               <div className="mt-3 rounded-lg border border-blue-600/50 bg-blue-950/20 p-4 text-sm space-y-2">
-                <p className="font-semibold text-blue-300">Live SOS Tracking</p>
-                <p>Status: {trackResult.trip.status}</p>
+                <p className="font-semibold text-blue-300">Track this browser’s SOS</p>
+                <p>Status: {(trackResult.trip.stage||trackResult.trip.status).replaceAll("_"," ")}</p>
                 <p>Update: {trackResult.message}</p>
-                {trackResult.trip.estimatedTime && <p>ETA: {trackResult.trip.estimatedTime} min</p>}
-                {trackResult.driver && <p>Driver: {trackResult.driver.fullName} ({trackResult.driver.phone})</p>}
+                <p className="text-lg font-bold">{trackResult.trip.etaKind==='pickup'?'Ambulance arrival ETA':'Estimated arrival'}: {trackResult.trip.estimatedTime==null?'Not available':trackResult.trip.estimatedTime+' min'}</p>
+                <p className="ops-muted text-xs">{trackResult.trip.etaUpdatedAt?'Last ETA update: '+new Date(trackResult.trip.etaUpdatedAt).toLocaleTimeString():'Awaiting a verified road estimate'}</p>
+                {trackResult.driver && <p>Driver: {trackResult.driver.fullName} · {trackResult.driver.vehicleNumber} · <a href={"tel:"+trackResult.driver.phone}>Call crew</a></p>}
                 {trackResult.trip.hospitalName && <p>Hospital: {trackResult.trip.hospitalName}</p>}
                 {trackResult.trip.pickupMapUrl && (
                   <a
@@ -380,6 +384,7 @@ export default function PublicSosPage() {
                     Open Hospital Location
                   </a>
                 )}
+                {trackResult.driver?.currentLocation && <MapComponent center={{lat:trackResult.driver.currentLocation.latitude,lng:trackResult.driver.currentLocation.longitude}} updatedAt={trackResult.driver.currentLocation.updatedAt} />}
                 {trackResult.driver?.currentLocation?.mapUrl && (
                   <a
                     href={trackResult.driver.currentLocation.mapUrl}
@@ -387,7 +392,7 @@ export default function PublicSosPage() {
                     rel="noreferrer"
                     className="inline-block text-blue-300 underline ml-4"
                   >
-                    Open Driver Live Location
+                    Open latest ambulance location
                   </a>
                 )}
               </div>

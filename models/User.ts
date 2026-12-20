@@ -5,7 +5,8 @@ import bcrypt from 'bcryptjs';
 export interface IUser extends Document {
   fullName: string;
   email: string;
-  phone: string;
+  phone?: string;
+  googleSub?: string;
   password?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -25,18 +26,15 @@ const UserSchema: Schema<IUser> = new Schema(
       unique: true,
       lowercase: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
         'Please provide a valid email address',
       ],
     },
-    phone: {
-      type: String,
-      required: [true, 'Please provide a phone number'],
-      unique: true,
-    },
+    googleSub: {type:String,unique:true,sparse:true,select:false},
+    phone: {type:String,unique:true,sparse:true},
     password: {
       type: String,
-      required: [true, 'Please provide a password'],
+      required: function(this:IUser){return !this.googleSub;},
       minlength: 6,
       select: false, // Do not return password by default
     },

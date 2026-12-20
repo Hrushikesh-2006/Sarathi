@@ -1,41 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
 import connectDB from '@/lib/mongodb';
 import Hospital from '@/models/Hospital';
-
-export async function POST(req: NextRequest) {
-  try {
-    await connectDB();
-    const body = await req.json();
-    const hospitalId = String(body?.hospitalId ?? '').trim();
-    const phone = String(body?.phone ?? '').replace(/[^\d]/g, '');
-
-    if (!hospitalId || !phone) {
-      return NextResponse.json({ error: 'hospitalId and phone are required.' }, { status: 400 });
-    }
-
-    const hospital = await Hospital.findById(hospitalId).lean();
-    if (!hospital) {
-      return NextResponse.json({ error: 'Hospital not found.' }, { status: 404 });
-    }
-
-    const hospitalPhoneDigits = String(hospital.phone ?? '').replace(/[^\d]/g, '');
-    if (!hospitalPhoneDigits || hospitalPhoneDigits.slice(-6) !== phone.slice(-6)) {
-      return NextResponse.json({ error: 'Invalid hospital phone verification.' }, { status: 401 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      hospital: {
-        id: hospital._id,
-        name: hospital.name,
-        phone: hospital.phone,
-        address: hospital.address,
-        city: hospital.city,
-        zone: hospital.zone,
-      },
-    });
-  } catch (error) {
-    console.error('Hospital login failed:', error);
-    return NextResponse.json({ error: 'Failed to login hospital.' }, { status: 500 });
-  }
+import {withSession} from '@/lib/session';
+export async function POST(req:NextRequest){
+ try{
+  const body=await req.json(); const id=String(body.hospitalId||'');const password=String(body.password||'');
+  if(!/^[a-f0-9]{24}$/i.test(id)||password.length<12||password.length>128) return NextResponse.json({error:'Institution ID and access password required.'},{status:400});
+  await connectDB();
+  const item=await Hospital.findOne({_id:id,dispatchEnabled:true}).select('+accessPasswordHash').lean();
+  if(!item?.accessPasswordHash||!await bcrypt.compare(password,item.accessPasswordHash))return NextResponse.json({error:'Invalid credentials or institution not enabled.'},{status:401});
+  return withSession(NextResponse.json({success:true,hospital:{id:String(item._id),name:item.name,phone:item.phone,city:item.city,zone:item.zone,address:item.address}}),item._id,'hospital');
+ }catch{return NextResponse.json({error:'Institution sign-in unavailable.'},{status:503});}
 }

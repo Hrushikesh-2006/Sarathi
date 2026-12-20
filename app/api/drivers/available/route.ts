@@ -1,3 +1,4 @@
+import {session,denied} from '@/lib/session';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
@@ -17,6 +18,7 @@ function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: num
 }
 
 export async function GET(request: NextRequest) {
+  if(!session(request,"hospital"))return denied();
   try {
     await connectDB();
     const { searchParams } = new URL(request.url);
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
     const longitude = Number(searchParams.get('longitude'));
 
     const drivers = await Driver.find({
-      isAvailable: true,
+      isAvailable: true,verified:true,
       'currentLocation.coordinates.0': { $exists: true },
       'currentLocation.coordinates.1': { $exists: true },
     }).lean();

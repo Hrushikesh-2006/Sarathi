@@ -1,15 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/shared";
 import { LanguageProvider } from "@/components/shared/LanguageProvider";
-import { SpaceBackdrop } from "@/components/shared/SpaceBackdrop";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export const metadata: Metadata = {
-  title: "SARATHI - Emergency Navigation System",
+  title: "SARATHI — Guiding Heroes. Saving Lives.",
   description: "AI-powered emergency response platform for ambulance, police, and fire services",
   manifest: "/manifest.webmanifest",
-  viewport: "width=device-width, initial-scale=1",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -18,9 +16,11 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
+    apple: "/sarathi-192.png",
   },
 };
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#087f83" };
 
 export default function RootLayout({
   children,
@@ -29,17 +29,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <head>
-        {process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY && <script async src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY}&libraries=places,routes,marker`} />}
-        <meta name="theme-color" content="#991b1b" />
-      </head>
       <body
-        className={`antialiased bg-gray-950 text-white overflow-x-hidden`}
+        className={`antialiased bg-gray-950 text-white`}
       >
         <LanguageProvider>
-          <SpaceBackdrop />
           <div className="relative z-10">
             <Navbar />
+            {process.env.NEXT_PUBLIC_SARATHI_DEMO==='1'&&<div role="status" className="bg-amber-100 text-amber-950 px-4 py-2 text-center font-semibold text-sm">LOCAL DEMO ONLY — synthetic accounts and facilities. No real emergency dispatch.</div>}
             {children}
             <InstallAppButton />
           </div>

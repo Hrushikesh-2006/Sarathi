@@ -1,0 +1,79 @@
+name: SARATHI checks
+on:
+  push:
+    branches: [main, sarathi-india-directory]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports: [27017:27017]
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand({ping:1})'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Block tracked credentials
+        run: node scripts/check-secrets.mjs
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node --test tests/*.test.mjs
+      - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Test actual HTTP dispatch, MongoDB and mobile dashboards
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017
+          MONGODB_DB_NAME: sarathi_test_ci
+          TEST_BASE_URL: http://127.0.0.1:3100
+          TEST_BROWSER: '1'
+          TEST_DIRECTORY: '1'
+          TEST_OTP_FIXTURE: '1'
+          OTP_PROVIDER_URL: http://127.0.0.1:3111/send
+          OTP_PROVIDER_TOKEN: fixture-only-otp-token
+          GOOGLE_OAUTH_CLIENT_ID: fixture-only-oauth-client
+          GOOGLE_OAUTH_CLIENT_SECRET: fixture-only-not-a-real-secret
+          SARATHI_APP_URL: http://127.0.0.1:3100
+        run: |
+          export SARATHI_SESSION_SECRET=$(openssl rand -hex 32)
+          npm start -- --hostname 127.0.0.1 --port 3100 > /tmp/sarathi-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -sf "$TEST_BASE_URL" >/dev/null && break; sleep 1; done
+          node tests/dispatch.integration.mjs || { cat /tmp/sarathi-server.log; exit 1; }
+      - name: Verify Google OAuth and Routes coordination with isolated provider fixture
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017
+          MONGODB_DB_NAME: sarathi_test_google_ci
+          TEST_BASE_URL: http://127.0.0.1:3102
+          SARATHI_APP_URL: http://127.0.0.1:3102
+          TEST_GOOGLE_FIXTURE: '1'
+          GOOGLE_OAUTH_CLIENT_ID: fixture-only-oauth-client
+          GOOGLE_OAUTH_CLIENT_SECRET: fixture-only-not-a-real-secret
+          GOOGLE_MAPS_SERVER_KEY: fixture-only-routes-key
+        run: |
+          export SARATHI_SESSION_SECRET=$(openssl rand -hex 32)
+          node --import ./tests/google-provider.fixture.mjs node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3102 > /tmp/sarathi-google-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -sf "$TEST_BASE_URL" >/dev/null && break; sleep 1; done
+          node tests/dispatch.integration.mjs || { cat /tmp/sarathi-google-server.log; exit 1; }
+      - run: pip install -r scripts/directory/requirements.txt
+      - run: python -m unittest discover -s scripts/directory -p 'test_*.py'
+      - run: python scripts/directory/unpack.py
+      - run: python scripts/directory/import_mongo.py --include-gov-mirrors

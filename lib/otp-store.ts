@@ -5,7 +5,7 @@ const OTP_TTL_MS = 5 * 60_000;
 const MAX_ATTEMPTS = 5;
 const otpStore = new Map<string, OtpRecord>();
 
-// Development-only store. Production requires Redis (shared persistence, TTL, rate limits).
+// Isolated unit-test helper; runtime routes use the MongoDB-backed driver-otp module.
 export function createOtp(phone: string): string {
   const otp = randomInt(100000, 1000000).toString();
   otpStore.set(phone, { otp, expiresAt: Date.now() + OTP_TTL_MS, attempts: 0 });

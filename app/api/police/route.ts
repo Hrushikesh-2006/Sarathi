@@ -2,19 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import PoliceStation from '@/models/PoliceStation';
 
-const EARTH_RADIUS_KM = 6371;
+import {validLocation,km} from '@/lib/dispatch';
 
-function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return EARTH_RADIUS_KM * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,20 +12,20 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const city = searchParams.get('city');
     const zone = searchParams.get('zone');
-    const latitude = Number(searchParams.get('latitude'));
-    const longitude = Number(searchParams.get('longitude'));
+    const latitude = searchParams.has('latitude')&&searchParams.get('latitude')?.trim()?Number(searchParams.get('latitude')):NaN;
+    const longitude = searchParams.has('longitude')&&searchParams.get('longitude')?.trim()?Number(searchParams.get('longitude')):NaN;
 
-    const query: Record<string, unknown> = { isEmergencyAvailable: true };
+    const query: Record<string, unknown> = { dispatchEnabled:true, ...(searchParams.get("purpose")==="login"?{}:{isEmergencyAvailable:true}) };
     if (city) query.city = city;
     if (zone) query.zone = zone;
 
     const stations = await PoliceStation.find(query).lean();
     const enrichedStations = stations
       .map((station) => ({
-        ...station,
+        _id:station._id,name:station.name,address:station.address,phone:station.phone,city:station.city,zone:station.zone,jurisdiction:station.jurisdiction,latitude:station.latitude,longitude:station.longitude,emergencyContact:station.emergencyContact,
         distanceKm:
-          Number.isFinite(latitude) && Number.isFinite(longitude)
-            ? calculateDistanceKm(latitude, longitude, station.latitude, station.longitude)
+          validLocation(latitude,longitude) && validLocation(station.latitude,station.longitude)
+            ? km(latitude,longitude,station.latitude,station.longitude)
             : null,
       }))
       .sort((a, b) => {
@@ -48,9 +38,9 @@ export async function GET(request: NextRequest) {
       success: true,
       count: enrichedStations.length,
       policeStations: enrichedStations,
-    });
-  } catch (error) {
-    console.error('Failed to load police stations:', error);
+    },{headers:{'Cache-Control':'no-store'}});
+  } catch {
+    console.error('Police directory unavailable.');
     return NextResponse.json({ error: 'Failed to load police stations.' }, { status: 500 });
   }
 }

@@ -1,41 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
 import connectDB from '@/lib/mongodb';
 import PoliceStation from '@/models/PoliceStation';
-
-export async function POST(request: NextRequest) {
-  try {
-    await connectDB();
-    const body = await request.json();
-    const policeStationId = String(body?.policeStationId ?? '').trim();
-    const phone = String(body?.phone ?? '').replace(/[^\d]/g, '');
-
-    if (!policeStationId || !phone) {
-      return NextResponse.json({ error: 'policeStationId and phone are required.' }, { status: 400 });
-    }
-
-    const station = await PoliceStation.findById(policeStationId).lean();
-    if (!station) {
-      return NextResponse.json({ error: 'Police station not found.' }, { status: 404 });
-    }
-
-    const stationPhone = String(station.phone ?? '').replace(/[^\d]/g, '');
-    if (!stationPhone || stationPhone.slice(-6) !== phone.slice(-6)) {
-      return NextResponse.json({ error: 'Invalid police station phone verification.' }, { status: 401 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      station: {
-        id: String(station._id),
-        name: station.name,
-        phone: station.phone,
-        jurisdiction: station.jurisdiction,
-        zone: station.zone,
-        city: station.city,
-      },
-    });
-  } catch (error) {
-    console.error('Police login failed:', error);
-    return NextResponse.json({ error: 'Failed to login police station.' }, { status: 500 });
-  }
+import {withSession} from '@/lib/session';
+export async function POST(req:NextRequest){
+ try{
+  const body=await req.json(); const id=String(body.policeStationId||'');const password=String(body.password||'');
+  if(!/^[a-f0-9]{24}$/i.test(id)||password.length<12||password.length>128) return NextResponse.json({error:'Institution ID and access password required.'},{status:400});
+  await connectDB();
+  const item=await PoliceStation.findOne({_id:id,dispatchEnabled:true}).select('+accessPasswordHash').lean();
+  if(!item?.accessPasswordHash||!await bcrypt.compare(password,item.accessPasswordHash))return NextResponse.json({error:'Invalid credentials or institution not enabled.'},{status:401});
+  return withSession(NextResponse.json({success:true,station:{id:String(item._id),name:item.name,phone:item.phone,city:item.city,zone:item.zone,jurisdiction:item.jurisdiction}}),item._id,'police');
+ }catch{return NextResponse.json({error:'Institution sign-in unavailable.'},{status:503});}
 }
