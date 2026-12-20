@@ -12,8 +12,8 @@ await mongoose.connect(process.env.MONGODB_URI,{dbName});
 const db=mongoose.connection.db, oid=()=>new mongoose.Types.ObjectId();
 const hospital=oid(),otherHospital=oid(),station=oid(),otherStation=oid();
 const email='test-crew@example.invalid', vehicle='TS00ZZ0001';
-const request=async(path,{method='GET',body,cookie,status=200}={})=>{
- const r=await fetch(base+path,{method,headers:{...(body&&{'content-type':'application/json'}),...(cookie&&{cookie})},...(body&&{body:JSON.stringify(body)})});
+const request=async(path,{method='GET',body,cookie,status=200,origin}={})=>{
+ const r=await fetch(base+path,{method,headers:{...(body&&{'content-type':'application/json'}),...(cookie&&{cookie}),...(origin&&{origin})},...(body&&{body:JSON.stringify(body)})});
  const d=await r.json();assert.equal(r.status,status,path+' '+JSON.stringify(d));return {d,cookie:r.headers.get('set-cookie')?.split(';')[0]};
 };
 try{
@@ -62,7 +62,8 @@ try{
  const availability={isEmergencyAvailable:true,totalBeds:40,bedsAvailable:12};
  await request('/api/hospital/capacity',{method:'PATCH',body:availability,cookie:dc,status:401});
  await request('/api/hospital/capacity',{method:'PATCH',body:{...availability,bedsAvailable:41},cookie:hc,status:400});
- await request('/api/hospital/capacity',{method:'PATCH',body:availability,cookie:hc});
+ await request('/api/hospital/capacity',{method:'PATCH',body:availability,cookie:hc,origin:'https://cross-origin.invalid',status:401});
+ await request('/api/hospital/capacity',{method:'PATCH',body:availability,cookie:hc,origin:base});
  assert.equal((await request('/api/hospital/capacity',{cookie:hc})).d.bedsAvailable,12);
  const pickup={latitude:17.399,longitude:78.400,emergencyType:'organ_transport',priority:'routine'};
  await request('/api/dispatch',{method:'POST',body:pickup,cookie:dc,status:403});

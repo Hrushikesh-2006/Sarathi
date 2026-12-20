@@ -303,3 +303,25 @@ select {
 .ops-shell button, .ops-shell a {max-width:100%;white-space:normal}
 .ops-shell svg {flex-shrink:0}
 .ops-shell .ops-label {display:block;min-width:0}
+
+
+/* Responsive layouts: preserve content rather than hide horizontal overflow. */
+body {overflow-wrap:anywhere}
+main, section, form, .grid > *, .flex > * {min-width:0}
+img, video, canvas {max-width:100%;height:auto}
+input, textarea, select {max-width:100%;min-width:0}
+button, a {overflow-wrap:anywhere}
+pre {max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.home-hero > *, .home-role-grid > * {min-width:0}
+.home-visual-header {flex-wrap:wrap}
+.home-step i {flex-shrink:0}
+.home-hero h1 {font-size:clamp(36px,5.5vw,82px)}
+@media(max-width:480px) {
+ .home-inner {padding:0 14px 24px}
+ .home-visual {padding:16px}
+ .home-role {padding:18px}
+ .home-actions > a {width:100%}
+ .ops-panel {padding:14px}
+ .ops-shell button, .ops-shell a.ops-primary, .ops-shell a.ops-secondary {min-height:44px}
+ .ops-shell .ops-choice {padding:12px}
+}

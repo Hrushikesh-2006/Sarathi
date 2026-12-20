@@ -3,6 +3,17 @@ import os
 from playwright.sync_api import sync_playwright, expect
 base=os.environ['TEST_BASE_URL']
 pw=os.environ['TEST_OPERATOR_PASSWORD']
+def assert_layout(page,label):
+    # Let media queries and fonts settle before measuring the full document.
+    page.evaluate("document.fonts.ready")
+    overflow = page.evaluate("""() => {
+        if(document.documentElement.scrollWidth<=innerWidth+2)return null;
+        return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,
+            elements:Array.from(document.querySelectorAll('body *')).map(el=>({tag:el.tagName,
+              cls:String(el.className),right:Math.round(el.getBoundingClientRect().right)}))
+              .filter(e=>e.right>innerWidth+2).slice(0,15)};
+    }""")
+    assert overflow is None,f'{label}: horizontal overflow {overflow}'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
     for role,name,heading,alert in [('hospital','TEST ONLY Receiving 0','Hospital Emergency Desk','Acknowledge case'),('police','TEST ONLY Traffic 0','Police Traffic coordination desk','Acknowledge request')]:
@@ -31,14 +42,40 @@ with sync_playwright() as p:
             page.get_by_label('Available beds').fill('12')
             page.get_by_role('button',name='Save capacity').click()
             expect(page.get_by_text('Hospital-reported capacity saved.')).to_be_visible(timeout=60000)
-        overflow = page.evaluate("""() => {
-            if (document.documentElement.scrollWidth <= window.innerWidth + 2) return null;
-            return { viewport: window.innerWidth, scrollWidth: document.documentElement.scrollWidth,
-              elements: Array.from(document.querySelectorAll('body *')).map(el => ({tag: el.tagName,
-                cls: String(el.className), right: Math.round(el.getBoundingClientRect().right)}))
-                .filter(el => el.right > window.innerWidth + 2).slice(0, 15) };
-        }""")
-        assert overflow is None, f'{role} mobile overflow: {overflow}' 
+        for width in (320,390,768,1024,1440,1536):
+            page.set_viewport_size({'width':width,'height':900})
+            assert_layout(page,f'{role} dashboard @ {width}px')
         context.close()
+    # Public pages and login screens must fit at phone, tablet and desktop widths.
+    context=browser.new_context()
+    page=context.new_page()
+    for route in ('/','/public-sos','/directory','/driver-login','/driver-register','/hospital-login','/police-login','/public-login','/public-register'):
+        page.goto(base+route,wait_until='domcontentloaded',timeout=60000)
+        for width in (320,390,768,1024,1440,1536):
+            page.set_viewport_size({'width':width,'height':900})
+            assert_layout(page,f'{route} @ {width}px')
+        if route=='/':
+            page.set_viewport_size({'width':320,'height':568})
+            page.get_by_role('button',name='Toggle menu').click()
+            expect(page.locator('#mobile-nav')).to_be_visible()
+            assert_layout(page,'open mobile menu @ 320px')
+            page.get_by_role('button',name='Toggle menu').click()
+    context.close()
+    # An actual driver login and active trip screens, not dummy dashboard markup.
+    context=browser.new_context(viewport={'width':390,'height':844})
+    page=context.new_page()
+    page.goto(base+'/driver-login',wait_until='domcontentloaded',timeout=60000)
+    page.get_by_placeholder('driver@example.com').fill('test-crew@example.invalid')
+    page.locator('input[type=password]').fill(pw)
+    page.locator('button[type=submit]').click()
+    expect(page.get_by_role('heading',name='Driver dashboard')).to_be_visible(timeout=60000)
+    for route in ('/driver/dashboard','/driver/active-route','/driver/history'):
+        page.goto(base+route,wait_until='domcontentloaded',timeout=60000)
+        if route=='/driver/active-route':
+            expect(page.get_by_role('heading',name='Emergency Route Active')).to_be_visible(timeout=60000)
+        for width in (320,390,768,1024,1440,1536):
+            page.set_viewport_size({'width':width,'height':900})
+            assert_layout(page,f'{route} @ {width}px')
+    context.close()
     browser.close()
-print('PASS Chromium mobile: actual institution login pages, matching alert vehicle, critical priority, unknown ETA, acknowledgement and bed management.')
+print('PASS Chromium responsive: 14 public/institution/driver screens at six viewport sizes, real login, capacity save and operational alerts.')

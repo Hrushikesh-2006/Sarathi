@@ -161,10 +161,10 @@ export default function ActiveNavigationPage() {
   }
 
   return (
-    <div className="h-screen w-full bg-gray-900 flex flex-col">
-      <div className="flex-1 overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 p-4 md:p-6">
-        <div className="h-full grid lg:grid-cols-5 gap-4">
-          <div className="lg:col-span-2 bg-red-600/90 backdrop-blur-md border border-red-300/50 rounded-xl p-4 text-white">
+    <div className="min-h-screen w-full bg-gray-900 flex flex-col break-words">
+      <div className="flex-1 min-w-0 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 p-4 md:p-6">
+        <div className="grid lg:grid-cols-5 gap-4 min-w-0">
+          <div className="lg:col-span-2 min-w-0 bg-red-600/90 backdrop-blur-md border border-red-300/50 rounded-xl p-4 text-white">
             <div className="flex items-center gap-2 mb-3">
               <AlertCircle size={20} className="text-orange-200" />
               <h3 className="font-bold text-xl">Emergency Route Active</h3>
@@ -196,7 +196,7 @@ export default function ActiveNavigationPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-3 bg-black/30 border border-slate-700 rounded-xl p-4 md:p-5 space-y-4 relative">
+          <div className="lg:col-span-3 min-w-0 bg-black/30 border border-slate-700 rounded-xl p-4 md:p-5 space-y-4 relative">
             <div className="pr-16">
               <h3 className="text-xl font-bold text-white">Navigation Mode: External Google Maps</h3>
               <p className="text-slate-300 text-sm mt-1">
@@ -253,8 +253,8 @@ export default function ActiveNavigationPage() {
         </div>
       </div>
 
-      <div className="bg-gradient-to-t from-gray-950 to-gray-900 border-t-2 border-orange-500 p-4 md:p-6 space-y-4 max-h-[48vh] overflow-y-auto">
-        <div className="grid grid-cols-3 gap-3">
+      <div className="bg-gradient-to-t from-gray-950 to-gray-900 border-t-2 border-orange-500 p-4 md:p-6 space-y-4 ">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="bg-white/10 rounded-lg p-3 text-center border border-white/20">
             <p className="text-white/70 text-xs font-semibold mb-1">ETA</p>
             <p className="text-white text-2xl font-black">{trip?.estimatedTime ?? "—"}</p>

@@ -33,7 +33,7 @@ export default function RootLayout({
         {process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY && <script async src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY}&libraries=places,routes,marker`} />}
       </head>
       <body
-        className={`antialiased bg-gray-950 text-white overflow-x-hidden`}
+        className={`antialiased bg-gray-950 text-white`}
       >
         <LanguageProvider>
           <div className="relative z-10">

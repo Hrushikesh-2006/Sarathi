@@ -8,7 +8,14 @@ function sign(p:string) { return createHmac('sha256',key()).update(p).digest('ba
 export function session(request:NextRequest,role?:Role):Session|null {
   try {
     const origin=request.headers.get('origin');
-    if(origin && !['GET','HEAD','OPTIONS'].includes(request.method) && new URL(origin).host!==request.nextUrl.host) return null;
+    if(origin && !['GET','HEAD','OPTIONS'].includes(request.method)) {
+      const from=new URL(origin);
+      // Next may normalize nextUrl.host to localhost while the browser used 127.0.0.1.
+      // Compare the actual HTTP Host (not an arbitrary forwarded-host header).
+      const host=request.headers.get('host') || request.nextUrl.host;
+      if(!['http:','https:'].includes(from.protocol)||from.host.toLowerCase()!==host.toLowerCase())return null;
+      if(request.headers.get('sec-fetch-site')==='cross-site')return null;
+    }
     const token=request.cookies.get(COOKIE)?.value;
     if(!token) return null;
     const [p,s,extra]=token.split('.');
