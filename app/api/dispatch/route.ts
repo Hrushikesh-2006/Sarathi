@@ -15,6 +15,7 @@ export async function POST(req:NextRequest){
   if(!validLocation(lat,lng)||!EMERGENCIES.some(x=>x===kind)||!PRIORITIES.some(x=>x===reportedPriority))return fail('Select a crew-reported emergency, priority and valid GPS location.');
   await connectDB();const driver=await Driver.findOne({_id:actor.id,verified:true});if(!driver)return fail('Driver and vehicle need operator verification.',403);
   const current=await EmergencyTrip.findOne({driverId:actor.id,status:{$in:active}}).sort({createdAt:-1});
+  if(current?.sosRequestedAt&&!current.patientPickedUpAt&&current.status!=='accepted')return fail('Accept the SOS pickup before confirming patient handover.',409);
   if(current?.patientPickedUpAt && current.alertsQueuedAt && (current.emergencyType!==kind||current.priority!==priority))return fail('Active dispatch already exists. Coordinate changes with receiving facility.',409);
   const hospitals=await Hospital.find({dispatchEnabled:true,isEmergencyAvailable:true,capacityUpdatedAt:{$gte:new Date(Date.now()-30*60*1000)}}).lean();
   const candidates=rankFacilities(hospitals,kind,lat,lng);
@@ -27,7 +28,7 @@ export async function POST(req:NextRequest){
   const route=await travelEstimate({lat,lng},{lat:h.latitude,lng:h.longitude});
   const trip=current??new EmergencyTrip({driverId:actor.id,emergencyType:kind,pickupLocation:{latitude:lat,longitude:lng},status:'in-progress'});
   if(current?.alertsQueuedAt && String(current.hospitalId)!==String(h._id))return fail('Receiving facility already requested. Contact dispatch before changing destination.',409);
-  trip.dispatchKey=actor.id;trip.emergencyType=kind;trip.priority=priority;trip.status='in-progress';trip.patientPickedUpAt=trip.patientPickedUpAt??new Date();
+  trip.dispatchKey=actor.id;trip.emergencyType=kind;trip.priority=priority;trip.status='in-progress';trip.patientPickedUpAt=trip.patientPickedUpAt??new Date();trip.pickupDriverLocation={latitude:lat,longitude:lng,updatedAt:new Date()};
   trip.hospitalId=String(h._id);trip.hospitalName=h.name;trip.dropoffLocation={latitude:h.latitude,longitude:h.longitude,address:h.address};
   trip.estimatedTime=route?.eta;trip.etaUpdatedAt=route?new Date():undefined;trip.organDestinationConfirmed=kind==='organ_transport'?true:undefined;trip.distance=route?.distanceKm;
   trip.policeStationId=station?String(station._id):undefined;trip.policeStationName=station?.name;

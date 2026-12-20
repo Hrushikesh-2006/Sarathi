@@ -90,5 +90,51 @@ try{
  const next=(await request('/api/dispatch',{method:'POST',body:maternity,cookie:dc})).d;
  assert.match(next.hospital.message,/Maternity/);assert.notEqual(next.tripId,result.tripId);
  assert.equal((await request(hcPath,{cookie:hc})).d.cases.find(x=>x.id===next.tripId).priority,'urgent');
+
+ // SOS: one reserved nearest driver, decline then next verified driver, patient tracking and position.
+ await request('/api/driver/trip-status',{method:'POST',body:{tripId:next.tripId,driverEmail:email,status:'completed'},cookie:dc});
+ await db.collection('drivers').updateOne({_id:enrolled._id},{$set:{verified:true}});
+ const ec=enrollment.cookie;
+ await request('/api/driver/presence',{method:'POST',body:{available:true,latitude:17.399,longitude:78.400},cookie:dc});
+ await request('/api/driver/presence',{method:'POST',body:{available:true,latitude:17.41,longitude:78.400},cookie:ec});
+ const sos=(await request('/api/emergency/sos',{method:'POST',body:{phone:'0000000003',latitude:17.3991,longitude:78.4,emergencyType:'maternity'},status:201}));
+ assert.equal(sos.d.offerPending,true);assert.equal(sos.d.dispatchConfirmed,false);
+ const id=sos.d.tripId,guest=sos.cookie;
+ const offer=(await request('/api/driver/offers',{cookie:dc})).d.offer;
+ assert.equal(offer.id,id);assert.equal(offer.pickupLocation.latitude,17.3991);
+ assert.equal((await request('/api/driver/offers',{cookie:ec})).d.offer,null);
+ assert.equal((await request('/api/emergency/track?tripId='+id,{cookie:guest})).d.trip.stage,'offer_pending');
+ await request('/api/driver/offers',{method:'POST',body:{tripId:id,action:'accept'},cookie:ec,status:409});
+ await request('/api/driver/offers',{method:'POST',body:{tripId:id,action:'decline'},cookie:dc});
+ assert.equal((await request('/api/driver/offers',{cookie:ec})).d.offer.id,id);
+ const accepted=(await request('/api/driver/offers',{method:'POST',body:{tripId:id,action:'accept'},cookie:ec})).d;
+ assert.match(accepted.pickupNavigationUrl,/destination=17.3991,78.4/);assert.equal(accepted.pickupEtaMinutes,null);
+ const tracking=(await request('/api/emergency/track?tripId='+id,{cookie:guest})).d;
+ assert.equal(tracking.trip.stage,'en_route_pickup');assert.equal(tracking.driver.vehicleNumber,'TS00ZZ0002');assert.equal(tracking.trip.estimatedTime,null);
+ await request('/api/emergency/track?tripId='+id,{cookie:googleCookie,status:404});
+ await request('/api/driver/pickup-location',{method:'POST',body:{tripId:id,latitude:17.405,longitude:78.400},cookie:ec});
+ assert.match((await request('/api/emergency/track?tripId='+id,{cookie:guest})).d.driver.currentLocation.mapUrl,/17.405,78.4/);
+ await request('/api/driver/pickup-location',{method:'POST',body:{tripId:id,latitude:17.403,longitude:78.400},cookie:dc,status:409});
+ // Fresh duplicate SOS on the same browser reuses the accepted trip.
+ assert.equal((await request('/api/emergency/sos',{method:'POST',body:{phone:'0000000003',latitude:17.3991,longitude:78.4,emergencyType:'maternity'},cookie:guest})).d.tripId,id);
+ // Confirm pickup and receiving facility using the same trip, not a second case.
+ const dispatched=(await request('/api/dispatch',{method:'POST',body:{...maternity,latitude:17.3991},cookie:ec})).d;
+ assert.equal(dispatched.tripId,id);
+ assert.equal((await request('/api/emergency/track?tripId='+id,{cookie:guest})).d.trip.stage,'en_route_hospital');
+ // Expired offers are reassigned without exposing the patient's information to an unrelated crew.
+ await request('/api/driver/trip-status',{method:'POST',body:{tripId:id,driverEmail:'oauth-fixture@example.invalid',status:'completed'},cookie:ec});
+ await request('/api/driver/presence',{method:'POST',body:{available:true,latitude:17.399,longitude:78.4},cookie:dc});
+ await request('/api/driver/presence',{method:'POST',body:{available:true,latitude:17.41,longitude:78.4},cookie:ec});
+ const expired=await request('/api/emergency/sos',{method:'POST',body:{phone:'0000000004',latitude:17.3991,longitude:78.4,emergencyType:'maternity'},status:201});
+ const eid=expired.d.tripId;
+ await db.collection('emergencytrips').updateOne({_id:new mongoose.Types.ObjectId(eid)},{$set:{offerExpiresAt:new Date(Date.now()-1000)}});
+ await request('/api/emergency/match',{method:'POST',body:{tripId:eid},cookie:expired.cookie});
+ assert.equal((await request('/api/driver/offers',{cookie:ec})).d.offer.id,eid);
+ assert.equal((await request('/api/driver/offers',{cookie:dc})).d.offer,null);
+ await request('/api/driver/offers',{method:'POST',body:{tripId:eid,action:'accept'},cookie:ec});
+ await request('/api/driver/trip-status',{method:'POST',body:{tripId:eid,driverEmail:'oauth-fixture@example.invalid',status:'cancelled'},cookie:ec});
+ assert.equal((await request('/api/emergency/track?tripId='+eid,{cookie:expired.cookie})).d.trip.status,'pending');
+ console.log('PASS SOS nearest offer, decline/rematch, acceptance, role isolation, pickup GPS, fresh ETA semantics and same-trip hospital dispatch.');
+
  console.log('PASS real MongoDB + HTTP: Google profile onboarding, registration, verified access, capacity authorization and validation, organ destination consent, both dashboards, privacy, acknowledgement, maternity, nearest positive fresh beds, no invented ETA, no bed decrement.');
 }finally{await db.dropDatabase();await mongoose.disconnect();}

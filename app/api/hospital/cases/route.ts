@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
 
     const trips = await EmergencyTrip.find({
       hospitalId,
+      $or:[{sosRequestedAt:{$exists:false}},{alertsQueuedAt:{$exists:true}}],
       status: { $in: ['pending', 'assigned', 'in-progress', 'accepted', 'completed'] },
     })
       .sort({ createdAt: -1 })

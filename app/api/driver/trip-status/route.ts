@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Driver from '@/models/Driver';
 import EmergencyTrip from '@/models/EmergencyTrip';
+import {offerNext} from '@/lib/sos-matching';
+import {validLocation} from '@/lib/dispatch';
 
 const ALLOWED_STATUS = new Set(['accepted', 'in-progress', 'completed', 'cancelled']);
 const ALLOWED_STAGE = new Set(['reached_pickup', 'reached_hospital', 'completed']);
@@ -53,6 +55,13 @@ export async function POST(request: NextRequest) {
     if (stage === 'reached_hospital') nextStatus = 'accepted';
     if (stage === 'completed') nextStatus = 'completed';
 
+    if(trip.sosRequestedAt&&!trip.patientPickedUpAt){
+      if(nextStatus!=='cancelled')return NextResponse.json({error:'Confirm pickup and receiving facility in Dispatch first.'},{status:409});
+      const released=await EmergencyTrip.findOneAndUpdate({_id:trip._id,driverId:actor.id,status:'accepted',patientPickedUpAt:{$exists:false}},{$set:{status:'pending'},$addToSet:{declinedDriverIds:actor.id},$unset:{driverId:1,dispatchKey:1,pickupAcceptedAt:1,pickupEtaMinutes:1,pickupEtaUpdatedAt:1,pickupEtaAttemptedAt:1,pickupDriverLocation:1}},{new:true});
+      if(!released)return NextResponse.json({error:'Assignment changed.'},{status:409});
+      await Driver.updateOne({_id:actor.id},{$set:{isAvailable:false}});await offerNext(String(trip._id));
+      return NextResponse.json({success:true,trip:{id:trip._id,status:'pending'},notice:'Pickup relinquished; searching another participating crew.'});
+    }
     if (nextStatus && nextStatus!=='cancelled' && !({assigned:['in-progress','accepted'],accepted:['in-progress','completed'], 'in-progress':['accepted','completed']} as Record<string,string[]>)[trip.status]?.includes(nextStatus)) return NextResponse.json({error:'Invalid trip transition'},{status:409});
     if (nextStatus) {
       trip.status = nextStatus;
@@ -69,8 +78,7 @@ export async function POST(request: NextRequest) {
 
     if (
       driverLocation &&
-      Number.isFinite(driverLocation.latitude) &&
-      Number.isFinite(driverLocation.longitude)
+      validLocation(driverLocation.latitude,driverLocation.longitude)
     ) {
       driver.currentLocation = {
         type: 'Point',

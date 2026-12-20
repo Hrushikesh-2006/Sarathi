@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       status: { $in: ['assigned', 'accepted', 'in-progress'] },
     })
       .sort({ createdAt: -1 })
-      .populate('userId', 'fullName phone')
+      .populate('userId', 'fullName phone').select('+reporterPhone')
       .lean()) as any;
 
     if (!trip) {
@@ -68,7 +68,12 @@ export async function GET(request: NextRequest) {
         hospitalCaseRegisteredAt: trip.hospitalCaseRegisteredAt ?? null,
         estimatedTime,
         createdAt: trip.createdAt,
-        user: trip.userId,
+        user: trip.userId || (trip.reporterPhone?{phone:trip.reporterPhone}:null),
+        sosRequestedAt:trip.sosRequestedAt,
+        pickupAcceptedAt:trip.pickupAcceptedAt,
+        patientPickedUpAt:trip.patientPickedUpAt,
+        pickupEtaMinutes:trip.pickupEtaUpdatedAt&&Date.now()-new Date(trip.pickupEtaUpdatedAt).getTime()<120000?trip.pickupEtaMinutes??null:null,
+        pickupEtaUpdatedAt:trip.pickupEtaUpdatedAt,
         pickupLocation: trip.pickupLocation,
         dropoffLocation: trip.dropoffLocation,
         hospitalName: trip.hospitalName,

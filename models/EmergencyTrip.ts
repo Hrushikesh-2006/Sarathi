@@ -5,6 +5,15 @@ const EmergencyTripSchema = new mongoose.Schema(
     priority: {type: String, enum: ['critical','urgent','routine','unknown'], default:'unknown'},
     reporterPhone: {type:String,select:false},
     patientPickedUpAt: Date,
+    sosRequestedAt: Date,
+    offeredDriverId: String,
+    offerExpiresAt: Date,
+    declinedDriverIds: {type:[String],default:[]},
+    pickupAcceptedAt: Date,
+    pickupEtaMinutes: Number,
+    pickupEtaUpdatedAt: Date,
+    pickupEtaAttemptedAt: Date,
+    pickupDriverLocation: {latitude:Number,longitude:Number,updatedAt:Date},
     hospitalAlertMessage: String,
     alertsQueuedAt: Date,
     trafficAcknowledgedAt: Date,
@@ -79,5 +88,6 @@ const EmergencyTripSchema = new mongoose.Schema(
 
 EmergencyTripSchema.index({hospitalId:1,status:1,createdAt:-1});
 EmergencyTripSchema.index({notifiedPoliceStationIds:1,status:1,updatedAt:-1});
+EmergencyTripSchema.index({offeredDriverId:1,status:1,offerExpiresAt:1});
 EmergencyTripSchema.index({dispatchKey:1},{unique:true,sparse:true});
 export default mongoose.models.EmergencyTrip || mongoose.model('EmergencyTrip', EmergencyTripSchema);

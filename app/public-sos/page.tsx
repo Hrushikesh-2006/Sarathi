@@ -38,7 +38,10 @@ type TrackResponse = {
     id: string;
     status: string;
     emergencyType: string;
-    estimatedTime?: number;
+    estimatedTime?: number|null;
+    stage?:string;
+    etaKind?:string|null;
+    etaUpdatedAt?:string|null;
     hospitalName?: string;
     policeStationName?: string;
     pickupMapUrl?: string;
@@ -88,15 +91,17 @@ export default function PublicSosPage() {
 
     const interval = setInterval(async () => {
       try {
-        const response = await fetch(`/api/emergency/track?tripId=${activeTripId}`);
+        await fetch("/api/emergency/match",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tripId:activeTripId})});
+        const response = await fetch(`/api/emergency/track?tripId=${activeTripId}`,{cache:"no-store"});
         const data = (await response.json()) as TrackResponse | { error?: string };
         if (response.ok && 'success' in data && data.success) {
           setTrackResult(data);
-        }
+          setTrackError(null);
+        } else { setTrackError('Tracking unavailable. Last displayed information may be stale.'); }
       } catch {
-        // Silent polling failure for demo stability.
+        setTrackError("Tracking connection lost. Last displayed info may be stale. Call 112 for immediate help.");
       }
-    }, 8000);
+    }, 5000);
 
     return () => clearInterval(interval);
   }, [result?.tripId, trackResult?.trip.id]);
@@ -309,7 +314,7 @@ export default function PublicSosPage() {
             </div>
           )}
 
-          {result && (
+          {result && !trackResult && (
             <div className="mt-4 rounded-lg border border-emerald-600/50 bg-emerald-950/20 p-4 text-sm space-y-2">
               <p className="font-semibold text-emerald-300">Request recorded — dispatch is not confirmed. For a real emergency call 112.</p>
               <p>Trip ID: {result.tripId}</p>
@@ -348,10 +353,11 @@ export default function PublicSosPage() {
             {trackResult && (
               <div className="mt-3 rounded-lg border border-blue-600/50 bg-blue-950/20 p-4 text-sm space-y-2">
                 <p className="font-semibold text-blue-300">Track this browser’s SOS</p>
-                <p>Status: {trackResult.trip.status}</p>
+                <p>Status: {(trackResult.trip.stage||trackResult.trip.status).replaceAll("_"," ")}</p>
                 <p>Update: {trackResult.message}</p>
-                {trackResult.trip.estimatedTime && <p>ETA: {trackResult.trip.estimatedTime} min</p>}
-                {trackResult.driver && <p>Driver: {trackResult.driver.fullName} ({trackResult.driver.phone})</p>}
+                <p className="text-lg font-bold">{trackResult.trip.etaKind==='pickup'?'Ambulance arrival ETA':'Estimated arrival'}: {trackResult.trip.estimatedTime==null?'Not available':trackResult.trip.estimatedTime+' min'}</p>
+                <p className="ops-muted text-xs">{trackResult.trip.etaUpdatedAt?'Last ETA update: '+new Date(trackResult.trip.etaUpdatedAt).toLocaleTimeString():'Awaiting a verified road estimate'}</p>
+                {trackResult.driver && <p>Driver: {trackResult.driver.fullName} · {trackResult.driver.vehicleNumber} · <a href={"tel:"+trackResult.driver.phone}>Call crew</a></p>}
                 {trackResult.trip.hospitalName && <p>Hospital: {trackResult.trip.hospitalName}</p>}
                 {trackResult.trip.pickupMapUrl && (
                   <a
@@ -380,7 +386,7 @@ export default function PublicSosPage() {
                     rel="noreferrer"
                     className="inline-block text-blue-300 underline ml-4"
                   >
-                    Open Driver Live Location
+                    Open latest ambulance location
                   </a>
                 )}
               </div>

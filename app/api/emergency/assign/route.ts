@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
     }
 
     const trip = await EmergencyTrip.findOne({_id:tripId,hospitalId:actor.id,status:"pending"});
+    if(trip?.sosRequestedAt)return NextResponse.json({error:"SOS uses driver acceptance. Do not override a pending offer."},{status:409});
     if (!trip) {
       return NextResponse.json({ error: 'Trip not found.' }, { status: 404 });
     }
