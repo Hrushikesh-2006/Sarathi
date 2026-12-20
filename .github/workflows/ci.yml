@@ -25,6 +25,8 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Block tracked credentials
+        run: node scripts/check-secrets.mjs
       - run: npm ci
       - run: npx tsc --noEmit
       - run: node --test tests/*.test.mjs

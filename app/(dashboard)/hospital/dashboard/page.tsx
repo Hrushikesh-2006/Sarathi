@@ -147,12 +147,12 @@ export default function HospitalDashboardPage() {
           {activeCases.map((item) => (
             <div key={item.id} className="rounded-xl border border-slate-700 bg-white p-5 space-y-3">
               <p className="ops-notice">Crew priority: {item.priority||"unknown"}</p>{item.hospitalAlertMessage&&<details><summary>Pre-arrival handover</summary><pre className="whitespace-pre-wrap text-xs mt-2">{item.hospitalAlertMessage}</pre></details>}
-              <div className="flex justify-between items-start gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
                 <div>
                   <p className="text-xs text-slate-400">Case ID</p>
-                  <p className="font-semibold">{item.id}</p>
+                  <p className="font-semibold break-all">{item.id}</p>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="text-xs text-slate-400">Emergency</p>
                   <p className="font-bold text-amber-300 uppercase">{item.emergencyType.replaceAll("_"," ")}</p>
                 </div>

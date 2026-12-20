@@ -171,9 +171,9 @@ export default function PoliceDashboardPage() {
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                 <div>
                   <p className="text-xs text-slate-400">Alert ID</p>
-                  <p className="font-semibold">{alert.id}</p>
+                  <p className="font-semibold break-all">{alert.id}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="px-2 py-1 text-xs rounded bg-red-900/40 border border-red-700 text-red-200 uppercase">
                     {alert.emergencyType}
                   </span>

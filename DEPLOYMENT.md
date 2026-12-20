@@ -37,3 +37,19 @@ For patient dispatch and public SOS, only verified participating, specialty-matc
 ## SOS pickup coordination (staging)
 A medical SOS offers the request to the nearest verified available crew (Haversine, within 30 km, GPS heartbeat at most two minutes old). A unique trip reservation prevents two simultaneous assignments to a crew. Driver has 60 seconds to accept; decline/expiry advances to another eligible crew while the patient/driver dashboards are polling, for up to five minutes. The patient sees accepted crew, vehicle, authorized recent location, and traffic-aware pickup ETA when Google Routes is configured. Pickup and destination confirmation reuse the same trip; hospital/traffic alerts are generated only after that confirmation. No hospital or police patient details are sent at SOS offer creation. A released pickup may rematch before pickup only. 
 Foreground polling and optional local notification require the PWA open, online and GPS allowed; background Web Push, durable matching workers, safety escalation, and abuse prevention must be implemented and reviewed before use as a real emergency service. No real emergency service or police dispatch is guaranteed. Call 112 for immediate assistance. 
+
+
+### Credential handling
+
+Store OAuth secrets, MongoDB credentials, session secrets and the Google Routes key
+only in local ignored `.env.local` or the hosting platform's protected runtime
+environment settings. Never paste them in chat, source, build logs or pull requests.
+Rotate credentials that have already been shared. The Maps JavaScript browser key
+(`NEXT_PUBLIC_GOOGLE_MAPS_KEY`) is intentionally visible to browsers: restrict it to
+approved HTTP referrers and the Maps JavaScript APIs needed by the application.
+Use a separate server-only key (`GOOGLE_MAPS_SERVER_KEY`), restricted to Routes API
+and server IPs where possible. Do not prefix server secrets with `NEXT_PUBLIC_`.
+Run `node scripts/check-secrets.mjs` after staging changes; CI runs this targeted
+check against tracked files. It detects common Google/Mongo/private-key patterns
+and private environment/OAuth download filenames; it is not a complete audit of
+all secret types, binary archives or repository history.

@@ -293,3 +293,13 @@ select {
 .ops-shell pre {white-space:pre-wrap}
 .ops-shell input:focus-visible,.ops-shell button:focus-visible,.ops-shell a:focus-visible,.ops-shell select:focus-visible {outline:3px solid #37aaa0;outline-offset:2px}
 @media(max-width:480px){.ops-panel{padding:16px}.ops-shell h1{font-size:1.75rem;line-height:1.15}.ops-shell .ops-primary,.ops-shell .ops-secondary{min-height:44px}}
+
+
+/* Let emergency case identifiers, long institution names and form controls
+   shrink inside grid/flex tracks without clipping operational information. */
+.ops-shell {min-width:0; overflow-wrap:anywhere}
+.ops-shell .grid > *, .ops-shell .flex > * {min-width:0}
+.ops-shell input, .ops-shell select, .ops-shell textarea {min-width:0;max-width:100%}
+.ops-shell button, .ops-shell a {max-width:100%;white-space:normal}
+.ops-shell svg {flex-shrink:0}
+.ops-shell .ops-label {display:block;min-width:0}

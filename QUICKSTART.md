@@ -9,7 +9,7 @@ npm install
 ```env
 NEXT_PUBLIC_GOOGLE_MAPS_KEY=your_google_maps_api_key
 GROQ_API_KEY=your_groq_api_key
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/sarathi-emergency?retryWrites=true&w=majority&appName=Cluster0
+MONGODB_URI=<your-private-MongoDB-connection-string>
 ```
 
 ## 3. Seed database

@@ -19,7 +19,14 @@ with sync_playwright() as p:
         expect(page.get_by_role('button',name=alert).first).to_be_visible(timeout=60000)
         if role=='hospital':
             expect(page.get_by_label('Available beds')).to_have_value('12')
-        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 2'),f'{role} mobile overflow'
+        overflow = page.evaluate("""() => {
+            if (document.documentElement.scrollWidth <= window.innerWidth + 2) return null;
+            return { viewport: window.innerWidth, scrollWidth: document.documentElement.scrollWidth,
+              elements: Array.from(document.querySelectorAll('body *')).map(el => ({tag: el.tagName,
+                cls: String(el.className), right: Math.round(el.getBoundingClientRect().right)}))
+                .filter(el => el.right > window.innerWidth + 2).slice(0, 15) };
+        }""")
+        assert overflow is None, f'{role} mobile overflow: {overflow}' 
         context.close()
     browser.close()
 print('PASS Chromium mobile: actual institution login pages, matching alert vehicle, critical priority, unknown ETA, acknowledgement and bed management.')
