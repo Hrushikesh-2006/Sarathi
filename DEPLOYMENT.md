@@ -94,5 +94,13 @@ enter rotated credentials locally. Use `http://localhost:3000` as the OAuth
 origin and `http://localhost:3000/api/auth/google/callback` as its redirect
 URI. Do not commit or send secrets. Restart the app after changing settings.
 An unconfigured provider is explicitly indicated in the UI rather than
-presented as a successful sign-in. The SMS OTP storage is still development-only
-and is not ready for multi-instance deployment.
+presented as a successful sign-in. Driver OTP challenges now use hashed MongoDB records, an atomic one-time consume,
+a 60-second resend cooldown, a five-attempt limit and five-minute expiry.
+Production still needs global abuse/rate limits and real SMS provider testing.
+
+The local launcher also verifies the bundled checksums, validates all rows and
+imports 61,140 OSM and 13,224 historical government-mirror directory records
+into separate indexed reference collections. It does not update operational
+hospital or police records. For an explicitly configured external database, use
+the documented Python import or `npm run directory:import` with environment
+variables set intentionally; `npm run directory:check` never writes a database.

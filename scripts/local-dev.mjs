@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import {importLocalDirectory} from './directory/import-local.mjs';
 const require=createRequire(import.meta.url);
 const {loadEnvConfig}=require('@next/env');
 const demo=process.argv.includes('--demo');
@@ -55,6 +56,8 @@ try{
   env.MONGODB_URI=mongo.getUri();
   env.MONGODB_DB_NAME=demo?'sarathi_test_local_demo':'sarathi_local';
   if(demo)await seed(env.MONGODB_URI);
+  console.log('Loading licensed reference directory (first launch only; no operational availability inferred)...');
+  await importLocalDirectory(env.MONGODB_URI,env.MONGODB_DB_NAME);
  }
  env.SARATHI_APP_URL=demo?'http://localhost:3000':(env.SARATHI_APP_URL||'http://localhost:3000');
  console.log('SARATHI local development: http://localhost:3000');

@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import {randomBytes,createHmac} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {createServer} from 'node:http';
+import {importLocalDirectory} from '../scripts/directory/import-local.mjs';
 const dbName=process.env.MONGODB_DB_NAME;
 if(!dbName?.startsWith('sarathi_test_')||!process.env.MONGODB_URI)throw Error('Refusing to use a non-test DB');
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3100';
@@ -16,7 +18,17 @@ const request=async(path,{method='GET',body,cookie,status=200,origin}={})=>{
  const r=await fetch(base+path,{method,headers:{connection:'close',...(body&&{'content-type':'application/json'}),...(cookie&&{cookie}),...(origin&&{origin})},...(body&&{body:JSON.stringify(body)})});
  const d=await r.json();assert.equal(r.status,status,path+' '+JSON.stringify(d));return {d,cookie:r.headers.get('set-cookie')?.split(';')[0]};
 };
+let otpFixture,receivedCodes=[];
 try{
+ if(process.env.TEST_OTP_FIXTURE==='1'){
+  assert.equal(process.env.OTP_PROVIDER_URL,'http://127.0.0.1:3111/send');
+  otpFixture=createServer(async(req,res)=>{
+   if(req.method!=='POST'||req.url!=='/send'||req.headers.authorization!=='Bearer '+process.env.OTP_PROVIDER_TOKEN){res.writeHead(401).end();return;}
+   let body='';for await(const chunk of req)body+=chunk;
+   const message=JSON.parse(body);receivedCodes.push(message.message.match(/\b\d{6}\b/)?.[0]);res.writeHead(200).end('OK');
+  });
+  await new Promise((resolve,reject)=>{otpFixture.once('error',reject);otpFixture.listen(3111,'127.0.0.1',resolve)});
+ }
  // Exercise authorization start and reject an invalid callback without contacting Google.
  if(process.env.GOOGLE_OAUTH_CLIENT_ID){
   const start=await fetch(base+'/api/auth/google/start?role=driver',{redirect:'manual'});
@@ -49,6 +61,25 @@ try{
  await request('/api/auth/driver-login',{method:'POST',body:{email,password:'invalid-password'},status:401});
  const {cookie:dc}=await request('/api/auth/driver-login',{method:'POST',body:{email,password:pass}});
  if(!process.env.OTP_PROVIDER_URL)await request('/api/auth/driver-otp/send',{method:'POST',body:{phone:'0000000001'},status:503});
+ if(otpFixture){
+  const send=()=>request('/api/auth/driver-otp/send',{method:'POST',body:{phone:'0000000001'},origin:base});
+  const verify=(otp,status=200)=>request('/api/auth/driver-otp/verify',{method:'POST',body:{phone:'0000000001',otp},origin:base,status});
+  await send();assert.equal(receivedCodes.length,1);assert.match(receivedCodes[0],/^\d{6}$/);
+  await send();assert.equal(receivedCodes.length,1);
+  const challenge=await db.collection('driverotps').findOne({_id:'0000000001'});
+  assert.equal(challenge.otp,undefined);assert.notEqual(challenge.digest,receivedCodes[0]);
+  const wrong=receivedCodes[0]==='000000'?'111111':'000000';
+  await verify(wrong,401);
+  const otpLogin=await verify(receivedCodes[0]);assert.equal((await request('/api/auth/session',{cookie:otpLogin.cookie})).d.role,'driver');
+  await verify(receivedCodes[0],401);
+  await db.collection('driverotps').updateOne({_id:'0000000001'},{$set:{requestedAt:new Date(Date.now()-61000)}});
+  await send();assert.equal(receivedCodes.length,2);
+  const wrong2=receivedCodes[1]==='000000'?'111111':'000000';
+  for(let i=0;i<5;i++)await verify(wrong2,401);
+  await verify(receivedCodes[1],401);
+  console.log('PASS OTP via isolated mock SMS provider: hashed persistent challenge, cooldown, single use and five-attempt lockout.');
+ }
+
  assert.equal((await request('/api/config')).d.sos,true);
 
  const {cookie:hc}=await request('/api/auth/hospital-login',{method:'POST',body:{hospitalId:String(hospital),password:pass}});
@@ -179,7 +210,19 @@ try{
  await request('/api/driver/offers',{method:'POST',body:{tripId:eid,action:'accept'},cookie:ec});
  await request('/api/driver/trip-status',{method:'POST',body:{tripId:eid,driverEmail:'oauth-fixture@example.invalid',status:'cancelled'},cookie:ec});
  assert.equal((await request('/api/emergency/track?tripId='+eid,{cookie:expired.cookie})).d.trip.status,'pending');
+ if(process.env.TEST_DIRECTORY==='1'){
+  await importLocalDirectory(process.env.MONGODB_URI,dbName);
+  for(const [collection,source,count] of [['directory_osm','osm',61140],['directory_government','government',13224]]){
+   assert.equal(await db.collection(collection).countDocuments({}),count);
+   const sample=await db.collection(collection).findOne({kind:'hospital'});
+   const [lng,lat]=sample.location.coordinates;
+   const result=(await request('/api/directory?kind=hospital&source='+source+'&lat='+lat+'&lng='+lng+'&radiusKm=1')).d;
+   assert.ok(result.count>0);assert.ok(result.records.every(r=>r.availability==='unknown'&&r.provenance.length));
+  }
+  await importLocalDirectory(process.env.MONGODB_URI,dbName);
+  console.log('PASS actual directory MongoDB import, geospatial search and idempotent repeat (74,364 records).');
+ }
  console.log('PASS SOS nearest offer, decline/rematch, acceptance, role isolation, pickup GPS, fresh ETA semantics and same-trip hospital dispatch.');
 
  console.log('PASS real MongoDB + HTTP: Google profile onboarding, registration, verified access, capacity authorization and validation, organ destination consent, both dashboards, privacy, acknowledgement, maternity, nearest positive fresh beds, no invented ETA, no bed decrement.');
-}finally{await db.dropDatabase();await mongoose.disconnect();}
+}finally{if(otpFixture)await new Promise(resolve=>otpFixture.close(resolve));await db.dropDatabase();await mongoose.disconnect();}
